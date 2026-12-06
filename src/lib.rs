@@ -5,6 +5,7 @@ pub mod import_export; // 模块 import_export
 pub mod mock; // 模块 mock
 pub mod model; // 模块 model
 pub mod mqtt; // 模块 mqtt
+pub mod output; // 模块 output
 pub mod perf; // 模块 perf
 pub mod runner; // 模块 runner
 pub mod sse; // 模块 sse

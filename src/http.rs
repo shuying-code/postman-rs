@@ -6,10 +6,18 @@ use anyhow::{anyhow, Context, Result}; // 引入依赖
 use base64::Engine; // 引入依赖
 use reqwest::cookie::CookieStore; // 引入依赖
 use reqwest::header::HeaderValue; // 引入依赖
+use serde::{Deserialize, Serialize}; // 引入依赖
 use std::collections::HashMap; // 引入依赖
+use std::io::Read; // 引入依赖
 use std::path::PathBuf; // 引入依赖
 use std::sync::{Arc, Mutex, OnceLock}; // 引入依赖
-use std::time::Instant; // 引入依赖
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH}; // 引入依赖
+
+const DEFAULT_MAX_RESPONSE_BYTES: usize = 16 * 1024 * 1024; // 16 MiB
+const HARD_MAX_RESPONSE_BYTES: usize = 256 * 1024 * 1024; // 256 MiB
+const MAX_COOKIE_FILE_BYTES: u64 = 16 * 1024 * 1024; // 16 MiB
+const MAX_COOKIES_TOTAL: usize = 8192; // 变量 MAX_COOKIES_TOTAL
+const MAX_COOKIES_PER_HOST: usize = 512; // 变量 MAX_COOKIES_PER_HOST
 
 #[derive(Debug, Clone)] // 语句
 pub struct ResponseRecord { // 结构体 ResponseRecord
@@ -18,6 +26,8 @@ pub struct ResponseRecord { // 结构体 ResponseRecord
     pub headers: Vec<(String, String)>, // 字段 headers
     pub body: String, // 字段 body
     pub binary: bool, // 字段 binary
+    /// True when only the first `max_response_bytes` bytes are included.
+    pub body_truncated: bool, // 字段 body_truncated
     pub elapsed_ms: u128, // 字段 elapsed_ms
     pub final_url: String, // 字段 final_url
     /// 计时细分（毫秒，尽力而为；部分阶段可能不可用）
@@ -27,27 +37,74 @@ pub struct ResponseRecord { // 结构体 ResponseRecord
     pub download_ms: Option<u128>, // 字段 download_ms
 } // 块结束
 
-/// Approximate host-based cookie jar persisted to `~/.postman-rs/cookies.json`.
+#[derive(Debug, Clone, Serialize, Deserialize)] // 语句
+struct StoredCookie { // 结构体 StoredCookie
+    host: String, // 字段 host
+    name: String, // 字段 name
+    value: String, // 字段 value
+    path: String, // 字段 path
+    secure: bool, // 字段 secure
+    expires_unix: Option<i64>, // 字段 expires_unix
+} // 块结束
+
+#[derive(Deserialize)] // 语句
+#[serde(untagged)] // 语句
+enum PersistedCookies { // 枚举 PersistedCookies
+    Current(Vec<StoredCookie>), // 调用 Current
+    Legacy(HashMap<String, Vec<String>>), // 调用 Legacy
+} // 块结束
+
+/// Host-only cookie jar persisted to `~/.postman-rs/cookies.json`.
+///
+/// Cookies are deliberately never widened to a parent/`Domain` scope. Path,
+/// Secure and expiry attributes are enforced; legacy host-only entries migrate
+/// automatically.
 struct PersistJar { // 结构体 PersistJar
-    inner: Mutex<HashMap<String, Vec<String>>>, // 字段 inner
+    inner: Mutex<Vec<StoredCookie>>, // 字段 inner
     path: PathBuf, // 字段 path
 } // 块结束
 
 impl PersistJar { // 实现
     fn load(path: PathBuf) -> Self { // 函数 load
-        let map: HashMap<String, Vec<String>> = std::fs::read_to_string(&path) // 变量 map
-            .ok() // 语句
-            .and_then(|t| serde_json::from_str(&t).ok()) // 语句
-            .unwrap_or_default(); // 语句
+        let entries = if std::fs::metadata(&path) // 变量 entries
+            .map(|m| m.len() <= MAX_COOKIE_FILE_BYTES) // 语句
+            .unwrap_or(false) // 语句
+        { // 语句
+            std::fs::read_to_string(&path) // 语句
+                .ok() // 语句
+                .and_then(|t| serde_json::from_str::<PersistedCookies>(&t).ok()) // 语句
+                .map(|persisted| match persisted { // 语句
+                    PersistedCookies::Current(v) => v, // 匹配分支
+                    PersistedCookies::Legacy(m) => m // 匹配分支
+                        .into_iter() // 语句
+                        .flat_map(|(host, values)| { // 语句
+                            values.into_iter().filter_map(move |nv| { // 语句
+                                let (name, value) = nv.split_once('=')?; // 调用 let
+                                Some(StoredCookie { // 调用 Some
+                                    host: host.to_ascii_lowercase(), // 字段 host
+                                    name: name.to_string(), // 字段 name
+                                    value: value.to_string(), // 字段 value
+                                    path: "/".to_string(), // 字段 path
+                                    secure: false, // 字段 secure
+                                    expires_unix: None, // 字段 expires_unix
+                                }) // 语句
+                            }) // 语句
+                        }) // 语句
+                        .collect(), // 语句
+                }) // 语句
+                .unwrap_or_default() // 语句
+        } else { // 语句
+            Vec::new() // 调用 new
+        }; // 块结束
         PersistJar { // 语句
-            inner: Mutex::new(map), // 字段 inner
+            inner: Mutex::new(entries), // 字段 inner
             path, // 语句
         } // 块结束
     } // 块结束
     fn save(&self) { // 函数 save
         if let Ok(map) = self.inner.lock() { // 条件分支
             if let Ok(t) = serde_json::to_string_pretty(&*map) { // 条件分支
-                let _ = std::fs::write(&self.path, t); // 变量 _
+                let _ = crate::storage::write_private(&self.path, t.as_bytes()); // 变量 _
             } // 块结束
         } // 块结束
     } // 块结束
@@ -55,36 +112,146 @@ impl PersistJar { // 实现
 
 impl CookieStore for PersistJar { // 实现
     fn set_cookies(&self, cookie_headers: &mut dyn Iterator<Item = &HeaderValue>, url: &url::Url) { // 函数 set_cookies
-        let host = url.host_str().unwrap_or("").to_string(); // 变量 host
+        let host = url.host_str().unwrap_or("").to_ascii_lowercase(); // 变量 host
+        if host.is_empty() { // 条件分支
+            return; // 返回
+        } // 块结束
+        let request_path = url.path(); // 变量 request_path
+        let origin_is_secure = url.scheme() == "https"; // 变量 origin_is_secure
+        let now = unix_now(); // 变量 now
+        let mut changed = false; // 变量 changed
         { // 语句
-            let mut map = self.inner.lock().unwrap(); // 变量 map
-            let entry = map.entry(host).or_default(); // 变量 entry
+            let mut cookies = self.inner.lock().unwrap_or_else(|e| e.into_inner()); // 变量 cookies
+            cookies.retain(|c| !c.is_expired(now)); // 语句
             for hv in cookie_headers { // 循环
-                if let Ok(s) = hv.to_str() { // 条件分支
-                    let nv = s.split(';').next().unwrap_or("").trim().to_string(); // 变量 nv
-                    if nv.is_empty() { // 条件分支
+                let Ok(raw) = hv.to_str() else { continue }; // 变量 raw
+                let Ok(cookie) = cookie::Cookie::parse(raw.to_owned()) else { // 变量 cookie
+                    continue; // 语句
+                }; // 块结束
+                let name = cookie.name(); // 变量 name
+                if name.is_empty() || !valid_cookie_component(name) { // 条件分支
+                    continue; // 语句
+                } // 块结束
+                if !valid_cookie_component(cookie.value()) { // 条件分支
+                    continue; // 语句
+                } // 块结束
+                if let Some(domain) = cookie.domain() { // 条件分支
+                    if !domain_matches(&host, domain) { // 条件分支
                         continue; // 语句
                     } // 块结束
-                    let name = nv.split('=').next().unwrap_or("").to_string(); // 变量 name
-                    entry.retain(|c| c.split('=').next() != Some(name.as_str())); // 语句
-                    entry.push(nv); // 语句
                 } // 块结束
+                let secure = cookie.secure().unwrap_or(false); // 变量 secure
+                if secure && !origin_is_secure { // 条件分支
+                    continue; // 语句
+                } // 块结束
+                let path = cookie // 变量 path
+                    .path() // 语句
+                    .filter(|p| p.starts_with('/')) // 语句
+                    .map(|p| p.to_string()) // 语句
+                    .unwrap_or_else(|| default_cookie_path(request_path)); // 语句
+                let expires = cookie_expiry(&cookie); // 变量 expires
+                let expired = expires.map(|e| e <= now).unwrap_or(false); // 变量 expired
+                cookies.retain(|c| { // 语句
+                    !(c.host == host && c.name == name && c.path == path) // 语句
+                }); // 语句
+                changed = true; // 语句
+                if expired { // 条件分支
+                    continue; // 语句
+                } // 块结束
+                let host_count = cookies.iter().filter(|c| c.host == host).count(); // 变量 host_count
+                if cookies.len() >= MAX_COOKIES_TOTAL || host_count >= MAX_COOKIES_PER_HOST { // 条件分支
+                    continue; // 语句
+                } // 块结束
+                cookies.push(StoredCookie { // 语句
+                    host: host.clone(), // 字段 host
+                    name: name.to_string(), // 字段 name
+                    value: cookie.value().to_string(), // 字段 value
+                    path, // 语句
+                    secure, // 语句
+                    expires_unix: expires, // 字段 expires_unix
+                }); // 语句
             } // 块结束
         } // 块结束
-        self.save(); // 语句
+        if changed { // 条件分支
+            self.save(); // 语句
+        } // 块结束
     } // 块结束
     fn cookies(&self, url: &url::Url) -> Option<HeaderValue> { // 函数 cookies
-        let host = url.host_str().unwrap_or(""); // 变量 host
-        let map = self.inner.lock().unwrap(); // 变量 map
-        if let Some(list) = map.get(host) { // 条件分支
-            if !list.is_empty() { // 条件分支
-                if let Ok(hv) = HeaderValue::from_str(&list.join("; ")) { // 条件分支
-                    return Some(hv); // 返回
-                } // 块结束
-            } // 块结束
+        let host = url.host_str()?.to_ascii_lowercase(); // 变量 host
+        let secure = url.scheme() == "https"; // 变量 secure
+        let now = unix_now(); // 变量 now
+        let mut cookies = self.inner.lock().unwrap_or_else(|e| e.into_inner()); // 变量 cookies
+        cookies.retain(|c| !c.is_expired(now)); // 语句
+        let mut matching: Vec<&StoredCookie> = cookies // 变量 matching
+            .iter() // 语句
+            .filter(|c| c.host == host) // 语句
+            .filter(|c| path_matches(url.path(), &c.path)) // 语句
+            .filter(|c| !c.secure || secure) // 语句
+            .collect(); // 语句
+        if matching.is_empty() { // 条件分支
+            return None; // 返回
+        } // 块结束
+        matching.sort_by_key(|c| std::cmp::Reverse(c.path.len())); // 语句
+        let joined = matching // 变量 joined
+            .into_iter() // 语句
+            .map(|c| format!("{}={}", c.name, c.value)) // 语句
+            .collect::<Vec<_>>() // 语句
+            .join("; "); // 语句
+        if let Ok(hv) = HeaderValue::from_str(&joined) { // 条件分支
+            return Some(hv); // 返回
         } // 块结束
         None // 语句
     } // 块结束
+} // 块结束
+
+impl StoredCookie { // 实现
+    fn is_expired(&self, now: i64) -> bool { // 函数 is_expired
+        self.expires_unix.map(|e| e <= now).unwrap_or(false) // 语句
+    } // 块结束
+} // 块结束
+
+fn unix_now() -> i64 { // 函数 unix_now
+    SystemTime::now() // 语句
+        .duration_since(UNIX_EPOCH) // 语句
+        .map(|d| d.as_secs() as i64) // 语句
+        .unwrap_or(0) // 语句
+} // 块结束
+
+fn cookie_expiry(cookie: &cookie::Cookie<'_>) -> Option<i64> { // 函数 cookie_expiry
+    if let Some(max_age) = cookie.max_age() { // 条件分支
+        return Some(unix_now().saturating_add(max_age.whole_seconds())); // 返回
+    } // 块结束
+    cookie.expires_datetime().map(|dt| dt.unix_timestamp()) // 语句
+} // 块结束
+
+fn valid_cookie_component(s: &str) -> bool { // 函数 valid_cookie_component
+    !s.chars().any(|c| c.is_control() || matches!(c, ';' | '\r' | '\n')) // 语句
+} // 块结束
+
+fn domain_matches(host: &str, domain: &str) -> bool { // 函数 domain_matches
+    let domain = domain.trim_start_matches('.').to_ascii_lowercase(); // 变量 domain
+    host == domain || host.ends_with(&format!(".{}", domain)) // 语句
+} // 块结束
+
+fn default_cookie_path(request_path: &str) -> String { // 函数 default_cookie_path
+    if !request_path.starts_with('/') { // 条件分支
+        return "/".to_string(); // 返回
+    } // 块结束
+    match request_path.rfind('/') { // 分支匹配
+        Some(0) | None => "/".to_string(), // 匹配分支
+        Some(idx) => request_path[..idx].to_string(), // 匹配分支
+    } // 块结束
+} // 块结束
+
+fn path_matches(request_path: &str, cookie_path: &str) -> bool { // 函数 path_matches
+    if request_path == cookie_path { // 条件分支
+        return true; // 返回
+    } // 块结束
+    if !request_path.starts_with(cookie_path) { // 条件分支
+        return false; // 返回
+    } // 块结束
+    cookie_path.ends_with('/') // 语句
+        || request_path.as_bytes().get(cookie_path.len()) == Some(&b'/') // 语句
 } // 块结束
 
 fn cookie_jar() -> Arc<PersistJar> { // 函数 cookie_jar
@@ -96,14 +263,11 @@ fn cookie_jar() -> Arc<PersistJar> { // 函数 cookie_jar
 /// List all persisted cookies as `(host, name, value)` (sorted).
 pub fn cookies_dump() -> Vec<(String, String, String)> { // 函数 cookies_dump
     let jar = cookie_jar(); // 变量 jar
-    let map = jar.inner.lock().unwrap(); // 变量 map
+    let map = jar.inner.lock().unwrap_or_else(|e| e.into_inner()); // 变量 map
+    let now = unix_now(); // 变量 now
     let mut out = Vec::new(); // 变量 out
-    for (host, list) in map.iter() { // 循环
-        for nv in list { // 循环
-            let name = nv.split('=').next().unwrap_or("").to_string(); // 变量 name
-            let value = nv.splitn(2, '=').nth(1).unwrap_or("").to_string(); // 变量 value
-            out.push((host.clone(), name, value)); // 语句
-        } // 块结束
+    for c in map.iter().filter(|c| !c.is_expired(now)) { // 循环
+        out.push((c.host.clone(), c.name.clone(), c.value.clone())); // 语句
     } // 块结束
     out.sort(); // 语句
     out // 语句
@@ -114,28 +278,37 @@ pub fn cookie_set(host: &str, name: &str, value: &str) { // 函数 cookie_set
     if host.trim().is_empty() || name.trim().is_empty() { // 条件分支
         return; // 返回
     } // 块结束
+    if !valid_cookie_component(name) || !valid_cookie_component(value) { // 条件分支
+        return; // 返回
+    } // 块结束
+    let host = host.trim().to_ascii_lowercase(); // 变量 host
     let jar = cookie_jar(); // 变量 jar
     { // 语句
-        let mut map = jar.inner.lock().unwrap(); // 变量 map
-        let entry = map.entry(host.trim().to_string()).or_default(); // 变量 entry
-        entry.retain(|c| c.split('=').next() != Some(name)); // 语句
-        entry.push(format!("{}={}", name, value)); // 语句
+        let mut map = jar.inner.lock().unwrap_or_else(|e| e.into_inner()); // 变量 map
+        map.retain(|c| !(c.host == host && c.name == name && c.path == "/")); // 语句
+        map.push(StoredCookie { // 语句
+            host, // 语句
+            name: name.to_string(), // 字段 name
+            value: value.to_string(), // 字段 value
+            path: "/".to_string(), // 字段 path
+            secure: false, // 字段 secure
+            expires_unix: None, // 字段 expires_unix
+        }); // 语句
     } // 块结束
     jar.save(); // 语句
 } // 块结束
 
 /// Delete a specific cookie by `(host, name)`; empty name removes all for the host.
 pub fn cookie_delete(host: &str, name: &str) { // 函数 cookie_delete
+    let host = host.trim().to_ascii_lowercase(); // 变量 host
     let jar = cookie_jar(); // 变量 jar
     { // 语句
-        let mut map = jar.inner.lock().unwrap(); // 变量 map
+        let mut map = jar.inner.lock().unwrap_or_else(|e| e.into_inner()); // 变量 map
         if name.is_empty() { // 条件分支
-            map.remove(host); // 语句
-        } else if let Some(entry) = map.get_mut(host) { // 条件分支
-            entry.retain(|c| c.split('=').next() != Some(name)); // 语句
-            if entry.is_empty() { // 条件分支
-                map.remove(host); // 语句
-            } // 块结束
+            map.retain(|c| c.host != host); // 语句
+        } // 块结束
+        else { // 语句
+            map.retain(|c| !(c.host == host && c.name == name)); // 语句
         } // 块结束
     } // 块结束
     jar.save(); // 语句
@@ -145,7 +318,7 @@ pub fn cookie_delete(host: &str, name: &str) { // 函数 cookie_delete
 pub fn cookie_clear() { // 函数 cookie_clear
     let jar = cookie_jar(); // 变量 jar
     { // 语句
-        let mut map = jar.inner.lock().unwrap(); // 变量 map
+        let mut map = jar.inner.lock().unwrap_or_else(|e| e.into_inner()); // 变量 map
         map.clear(); // 语句
     } // 块结束
     jar.save(); // 语句
@@ -155,8 +328,14 @@ fn env_u64(name: &str) -> Option<u64> { // 函数 env_u64
     std::env::var(name).ok().and_then(|s| s.trim().parse().ok()) // 调用 var
 } // 块结束
 
+fn env_max_response_bytes() -> Option<usize> { // 函数 env_max_response_bytes
+    env_u64("PMRS_MAX_RESPONSE_MB").map(|mb| { // 语句
+        (mb.clamp(1, 256) as usize).saturating_mul(1024 * 1024) // 语句
+    }) // 语句
+} // 块结束
+
 /// Per-request network settings (GUI/CLI can override the process-global env defaults).
-#[derive(Debug, Clone, Default)] // 语句
+#[derive(Debug, Clone, Default, Hash, PartialEq, Eq)] // 语句
 pub struct NetConfig { // 结构体 NetConfig
     pub timeout_secs: u64, // 字段 timeout_secs
     pub connect_timeout_secs: Option<u64>, // 字段 connect_timeout_secs
@@ -167,6 +346,8 @@ pub struct NetConfig { // 结构体 NetConfig
     pub insecure: bool, // 字段 insecure
     pub client_cert: Option<String>, // 字段 client_cert
     pub client_key: Option<String>, // 字段 client_key
+    /// Maximum decoded response bytes; None uses `PMRS_MAX_RESPONSE_MB` (default 16 MiB).
+    pub max_response_bytes: Option<usize>, // 字段 max_response_bytes
 } // 块结束
 
 impl NetConfig { // 实现
@@ -180,14 +361,40 @@ impl NetConfig { // 实现
             insecure: std::env::var("PMRS_INSECURE").ok().as_deref() == Some("1"), // 字段 insecure
             client_cert: std::env::var("PMRS_CLIENT_CERT").ok(), // 字段 client_cert
             client_key: std::env::var("PMRS_CLIENT_KEY").ok(), // 字段 client_key
+            max_response_bytes: env_max_response_bytes(), // 字段 max_response_bytes
         } // 块结束
     } // 块结束
 } // 块结束
 
+#[derive(Debug, Clone, Hash, PartialEq, Eq)] // 语句
+struct ClientKey { // 结构体 ClientKey
+    cfg: NetConfig, // 字段 cfg
+    ca_bundle: Option<String>, // 字段 ca_bundle
+} // 块结束
+
+fn client_cache() -> &'static Mutex<HashMap<ClientKey, reqwest::blocking::Client>> { // 函数 client_cache
+    static CACHE: OnceLock<Mutex<HashMap<ClientKey, reqwest::blocking::Client>>> = OnceLock::new(); // 常量 CACHE
+    CACHE.get_or_init(|| Mutex::new(HashMap::new())) // 语句
+} // 块结束
+
 fn build_client_cfg(cfg: &NetConfig) -> Result<reqwest::blocking::Client> { // 函数 build_client_cfg
+    let ca_bundle = std::env::var("PMRS_CA_BUNDLE") // 变量 ca_bundle
+        .ok() // 语句
+        .map(|s| s.trim().to_string()) // 语句
+        .filter(|s| !s.is_empty()); // 语句
+    let key = ClientKey { // 变量 key
+        cfg: cfg.clone(), // 字段 cfg
+        ca_bundle: ca_bundle.clone(), // 字段 ca_bundle
+    }; // 块结束
+    { // 语句
+        let cache = client_cache().lock().unwrap_or_else(|e| e.into_inner()); // 变量 cache
+        if let Some(client) = cache.get(&key) { // 条件分支
+            return Ok(client.clone()); // 返回
+        } // 块结束
+    } // 块结束
     let mut b = reqwest::blocking::Client::builder() // 变量 b
-        .timeout(std::time::Duration::from_secs(cfg.timeout_secs)) // 语句
-        .connect_timeout(std::time::Duration::from_secs( // 语句
+        .timeout(Duration::from_secs(cfg.timeout_secs)) // 语句
+        .connect_timeout(Duration::from_secs( // 语句
             cfg.connect_timeout_secs.unwrap_or(cfg.timeout_secs), // 语句
         )) // 语句
         .user_agent("postman-rs/0.1 (+local, account-free)") // 语句
@@ -208,11 +415,9 @@ fn build_client_cfg(cfg: &NetConfig) -> Result<reqwest::blocking::Client> { // �
     if cfg.insecure { // 条件分支
         b = b.danger_accept_invalid_certs(true); // 语句
     } // 块结束
-    if let Ok(ca) = std::env::var("PMRS_CA_BUNDLE") { // 条件分支
-        if !ca.trim().is_empty() { // 条件分支
-            let pem = std::fs::read(ca.trim()).context("read PMRS_CA_BUNDLE")?; // 变量 pem
-            b = b.add_root_certificate(reqwest::Certificate::from_pem(&pem).context("parse CA")?); // 语句
-        } // 块结束
+    if let Some(ca) = &ca_bundle { // 条件分支
+        let pem = std::fs::read(ca).context("read PMRS_CA_BUNDLE")?; // 变量 pem
+        b = b.add_root_certificate(reqwest::Certificate::from_pem(&pem).context("parse CA")?); // 语句
     } // 块结束
     if let (Some(cert), Some(key)) = (&cfg.client_cert, &cfg.client_key) { // 条件分支
         if !cert.trim().is_empty() && !key.trim().is_empty() { // 条件分支
@@ -221,7 +426,15 @@ fn build_client_cfg(cfg: &NetConfig) -> Result<reqwest::blocking::Client> { // �
             b = b.identity(reqwest::Identity::from_pem(&pem).context("parse client identity")?); // 语句
         } // 块结束
     } // 块结束
-    b.build().context("failed to build HTTP client") // 语句
+    let client = b.build().context("failed to build HTTP client")?; // 变量 client
+    { // 语句
+        let mut cache = client_cache().lock().unwrap_or_else(|e| e.into_inner()); // 变量 cache
+        if cache.len() >= 16 { // 条件分支
+            cache.clear(); // 语句
+        } // 块结束
+        cache.insert(key, client.clone()); // 语句
+    } // 块结束
+    Ok(client) // 调用 Ok
 } // 块结束
 
 fn build_client(timeout_secs: u64) -> Result<reqwest::blocking::Client> { // 函数 build_client
@@ -674,13 +887,14 @@ fn oauth2_token(auth: &Auth, ctx: &VarContext, timeout_secs: u64) -> Result<(Str
         } // 块结束
         other => return Err(anyhow!("oauth2 grant '{}' not supported", other)), // 匹配分支
     } // 块结束
-    let resp = client // 变量 resp
+    let mut resp = client // 变量 resp
         .post(ctx.resolve(&token_url)) // 语句
         .form(&form) // 语句
         .send() // 语句
         .context("oauth2 token request failed")?; // 语句
     let status = resp.status(); // 变量 status
-    let text = resp.text().unwrap_or_default(); // 变量 text
+    let (raw, _) = read_response_limited(&mut resp, 1024 * 1024)?; // 变量 raw
+    let text = String::from_utf8_lossy(&raw).into_owned(); // 变量 text
     let v: serde_json::Value = serde_json::from_str(&text).unwrap_or(serde_json::Value::Null); // 变量 v
     let token = v // 变量 token
         .get(&token_name) // 语句
@@ -796,19 +1010,9 @@ pub fn execute_cfg(req: &Request, ctx: &VarContext, cfg: &NetConfig) -> Result<R
     }; // 块结束
     let builder = build_req()?; // 变量 builder
 
-    // 计时细分：DNS / TCP 为独立探测（尽力而为，失败则为 None）。
-    let mut dns_ms: Option<u128> = None; // 变量 dns_ms
-    if let Ok(parsed) = url::Url::parse(&url) { // 条件分支
-        if let Some(host) = parsed.host_str() { // 条件分支
-            let port = parsed.port_or_known_default().unwrap_or(443); // 变量 port
-            let ds = Instant::now(); // 变量 ds
-            { // 语句
-                use std::net::ToSocketAddrs; // 引入依赖
-                let _ = (host, port).to_socket_addrs().map(|it| it.count()); // 变量 _
-            } // 块结束
-            dns_ms = Some(ds.elapsed().as_millis()); // 语句
-        } // 块结束
-    } // 块结束
+    // Avoid a duplicate DNS lookup before every request. The old probe doubled
+    // resolver traffic but was taken from after the real request had queued up.
+    let dns_ms: Option<u128> = None; // 变量 dns_ms
 
     let start = Instant::now(); // 变量 start
     let mut resp = builder // 变量 resp
@@ -862,10 +1066,15 @@ pub fn execute_cfg(req: &Request, ctx: &VarContext, cfg: &NetConfig) -> Result<R
         .iter() // 语句
         .map(|(k, v)| (k.to_string(), v.to_str().unwrap_or("").to_string())) // 语句
         .collect(); // 语句
-    let raw = resp.bytes().unwrap_or_default(); // 变量 raw
+    let limit = cfg // 变量 limit
+        .max_response_bytes // 语句
+        .or_else(env_max_response_bytes) // 语句
+        .unwrap_or(DEFAULT_MAX_RESPONSE_BYTES) // 语句
+        .clamp(1024, HARD_MAX_RESPONSE_BYTES); // 语句
+    let (raw, body_truncated) = read_response_limited(&mut resp, limit)?; // 调用 let
     let total = start.elapsed(); // 变量 total
     let download_ms = total.saturating_sub(ttfb_ms); // 变量 download_ms
-    let (body_text, binary) = match String::from_utf8(raw.to_vec()) { // 调用 let
+    let (body_text, binary) = match String::from_utf8(raw) { // 调用 let
         Ok(s) => (s, false), // 匹配分支
         Err(e) => (base64::engine::general_purpose::STANDARD.encode(e.into_bytes()), true), // 匹配分支
     }; // 块结束
@@ -876,6 +1085,7 @@ pub fn execute_cfg(req: &Request, ctx: &VarContext, cfg: &NetConfig) -> Result<R
         headers: resp_headers, // 字段 headers
         body: body_text, // 字段 body
         binary, // 语句
+        body_truncated, // 语句
         elapsed_ms: total.as_millis(), // 字段 elapsed_ms
         final_url, // 语句
         dns_ms, // 语句
@@ -883,6 +1093,17 @@ pub fn execute_cfg(req: &Request, ctx: &VarContext, cfg: &NetConfig) -> Result<R
         ttfb_ms: Some(ttfb_ms.as_millis()), // 字段 ttfb_ms
         download_ms: Some(download_ms.as_millis()), // 字段 download_ms
     }) // 语句
+} // 块结束
+
+fn read_response_limited(resp: &mut reqwest::blocking::Response, limit: usize) -> Result<(Vec<u8>, bool)> { // 函数 read_response_limited
+    let read_limit = limit.saturating_add(1); // 变量 read_limit
+    let mut raw = Vec::new(); // 变量 raw
+    resp.take(read_limit as u64) // 语句
+        .read_to_end(&mut raw) // 语句
+        .context("read response body")?; // 语句
+    let truncated = raw.len() > limit; // 变量 truncated
+    raw.truncate(limit); // 语句
+    Ok((raw, truncated)) // 调用 Ok
 } // 块结束
 
 fn apply_body( // 函数 apply_body
@@ -930,13 +1151,13 @@ fn apply_body( // 函数 apply_body
                     if path.is_empty() { // 条件分支
                         continue; // 语句
                     } // 块结束
-                    let bytes = std::fs::read(&path) // 变量 bytes
-                        .with_context(|| format!("cannot read form-data file: {}", path))?; // 语句
                     let fname = std::path::Path::new(&path) // 变量 fname
                         .file_name() // 语句
                         .map(|s| s.to_string_lossy().to_string()) // 语句
                         .unwrap_or_else(|| "file".to_string()); // 语句
-                    let part = reqwest::blocking::multipart::Part::bytes(bytes).file_name(fname); // 变量 part
+                    let part = reqwest::blocking::multipart::Part::file(&path) // 变量 part
+                        .with_context(|| format!("cannot open form-data file: {}", path))? // 语句
+                        .file_name(fname); // 语句
                     form = form.part(key, part); // 语句
                 } else { // 语句
                     form = form.text(key, ctx.resolve(&kv.value)); // 语句
@@ -954,9 +1175,9 @@ fn apply_body( // 函数 apply_body
             if path.is_empty() { // 条件分支
                 return Ok(builder); // 返回
             } // 块结束
-            let bytes = // 变量 bytes
-                std::fs::read(&path).with_context(|| format!("cannot read body file: {}", path))?; // 调用 read
-            Ok(builder.body(bytes)) // 调用 Ok
+            let file = std::fs::File::open(&path) // 变量 file
+                .with_context(|| format!("cannot open body file: {}", path))?; // 语句
+            Ok(builder.body(file)) // 调用 Ok
         } // 块结束
         "graphql" => { // 匹配分支
             let gql = body.graphql.clone().unwrap_or_default(); // 变量 gql

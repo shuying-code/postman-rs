@@ -2,6 +2,17 @@
 use rand::Rng; // 引入依赖
 use regex::Regex; // 引入依赖
 use std::collections::HashMap; // 引入依赖
+use std::sync::OnceLock; // 引入依赖
+
+const MAX_RESOLVE_DEPTH: usize = 16; // 变量
+const MAX_RESOLVE_GROWTH: usize = 1024 * 1024; // 1 MiB
+const MAX_RESOLVE_EXPANSIONS: usize = 4096; // 变量
+
+struct ResolveBudget { // 结构体 ResolveBudget
+    expansions_left: usize, // 字段 expansions_left
+    max_output: usize, // 字段 max_output
+    exhausted: bool, // 字段 exhausted
+} // 块结束
 
 /// Ordered variable scopes from highest to lowest priority.
 #[derive(Debug, Clone, Default)] // 语句
@@ -55,31 +66,90 @@ impl VarContext { // 实现
 
     /// Resolve `{{var}}` occurrences recursively (bounded depth).
     pub fn resolve(&self, input: &str) -> String { // 函数 resolve
-        resolve_str(input, self, 0, 32) // 调用 resolve_str
+        let mut budget = ResolveBudget { // 变量 budget
+            expansions_left: MAX_RESOLVE_EXPANSIONS, // 字段 expansions_left
+            max_output: input.len().saturating_add(MAX_RESOLVE_GROWTH), // 字段 max_output
+            exhausted: false, // 字段 exhausted
+        }; // 块结束
+        resolve_str(input, self, 0, MAX_RESOLVE_DEPTH, &mut budget) // 调用 resolve_str
     } // 块结束
 } // 块结束
 
-fn resolve_str(input: &str, ctx: &VarContext, depth: usize, max: usize) -> String { // 函数 resolve_str
-    if depth >= max { // 条件分支
+fn variable_regex() -> &'static Regex { // 函数 variable_regex
+    static RE: OnceLock<Regex> = OnceLock::new(); // 常量 RE
+    RE.get_or_init(|| Regex::new(r"\{\{\s*([^}]+?)\s*\}\}").expect("static variable regex")) // 语句
+} // 块结束
+
+fn resolve_str( // 函数 resolve_str
+    input: &str, // 字段 input
+    ctx: &VarContext, // 字段 ctx
+    depth: usize, // 字段 depth
+    max: usize, // 字段 max
+    budget: &mut ResolveBudget, // 字段 budget
+) -> String { // 语句
+    if depth >= max || budget.exhausted { // 条件分支
         return input.to_string(); // 返回
     } // 块结束
-    let re = Regex::new(r"\{\{\s*([^}]+?)\s*\}\}").unwrap(); // 变量 re
+    let re = variable_regex(); // 变量 re
     if !re.is_match(input) { // 条件分支
         return input.to_string(); // 返回
     } // 块结束
-    let replaced = re // 变量 replaced
-        .replace_all(input, |caps: &regex::Captures| { // 语句
-            let name = caps.get(1).map(|m| m.as_str()).unwrap_or(""); // 变量 name
-            if let Some(dv) = dynamic_value(name) { // 条件分支
-                return dv; // 返回
+    let mut out = String::with_capacity(input.len()); // 变量 out
+    let mut last = 0usize; // 变量 last
+    for caps in re.captures_iter(input) { // 循环
+        let Some(whole) = caps.get(0) else { continue }; // 变量 Some
+        if !push_limited(&mut out, &input[last..whole.start()], budget) { // 条件分支
+            return out; // 返回
+        } // 块结束
+        let name = caps.get(1).map(|m| m.as_str()).unwrap_or(""); // 变量 name
+        if budget.expansions_left == 0 { // 条件分支
+            budget.exhausted = true; // 语句
+            return out; // 返回
+        } // 块结束
+        budget.expansions_left -= 1; // 语句
+        let replacement = if let Some(dv) = dynamic_value(name) { // 变量 replacement
+            Some(dv) // 语句
+        } else { // 语句
+            ctx.lookup(name) // 语句
+                .map(|v| resolve_str(&v, ctx, depth + 1, max, budget)) // 语句
+        }; // 块结束
+        match replacement { // 分支匹配
+            Some(value) => { // 匹配分支
+                if !push_limited(&mut out, &value, budget) { // 条件分支
+                    return out; // 返回
+                } // 块结束
             } // 块结束
-            match ctx.lookup(name) { // 分支匹配
-                Some(v) => resolve_str(&v, ctx, depth + 1, max), // 匹配分支
-                None => caps.get(0).map(|m| m.as_str().to_string()).unwrap_or_default(), // 匹配分支
+            None => { // 匹配分支
+                if !push_limited(&mut out, whole.as_str(), budget) { // 条件分支
+                    return out; // 返回
+                } // 块结束
             } // 块结束
-        }) // 语句
-        .to_string(); // 语句
-    replaced // 语句
+        } // 块结束
+        last = whole.end(); // 语句
+    } // 块结束
+    if !budget.exhausted { // 条件分支
+        push_limited(&mut out, &input[last..], budget); // 语句
+    } // 块结束
+    out // 语句
+} // 块结束
+
+fn push_limited(out: &mut String, value: &str, budget: &mut ResolveBudget) -> bool { // 函数 push_limited
+    if value.is_empty() { // 条件分支
+        return true; // 返回
+    } // 块结束
+    let remaining = budget.max_output.saturating_sub(out.len()); // 变量 remaining
+    if value.len() <= remaining { // 条件分支
+        out.push_str(value); // 语句
+        return true; // 返回
+    } // 块结束
+    for ch in value.chars() { // 循环
+        if out.len().saturating_add(ch.len_utf8()) > budget.max_output { // 条件分支
+            break; // 语句
+        } // 块结束
+        out.push(ch); // 语句
+    } // 块结束
+    budget.exhausted = true; // 语句
+    false // 语句
 } // 块结束
 
 /// Postman built-in dynamic variables (`{{$name}}`).

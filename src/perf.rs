@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex}; // 引入依赖
 use std::time::Instant; // 引入依赖
 pub struct PerfReport { // 结构体 PerfReport
     pub total: usize, // 字段 total
+    pub concurrency: usize, // 字段 concurrency
     pub ok: usize, // 字段 ok
     pub err: usize, // 字段 err
     pub rps: f64, // 字段 rps
@@ -31,7 +32,9 @@ pub fn run( // 函数 run
 ) -> PerfReport { // 语句
     let req = Arc::new(req.clone()); // 变量 req
     let ctx = Arc::new(ctx.clone()); // 变量 ctx
-    let conc = concurrency.max(1); // 变量 conc
+    // A load test is still a local tool: cap worker threads so a typo such as
+    // `--concurrency 18446744073709551615` cannot exhaust an older machine.
+    let conc = concurrency.clamp(1, 256).min(iterations.max(1)); // 变量 conc
     let lat = Arc::new(Mutex::new(Vec::<u128>::new())); // 变量 lat
     let errs = Arc::new(Mutex::new(0usize)); // 变量 errs
     let start = Instant::now(); // 变量 start
@@ -69,6 +72,7 @@ pub fn run( // 函数 run
     }; // 块结束
     PerfReport { // 语句
         total: iterations, // 字段 total
+        concurrency: conc, // 字段 concurrency
         ok, // 语句
         err, // 语句
         rps: if elapsed > 0.0 { ok as f64 / elapsed } else { 0.0 }, // 字段 rps

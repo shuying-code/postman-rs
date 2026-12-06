@@ -1474,6 +1474,7 @@ impl GuiApp { // 实现
             } else { // 语句
                 Some(tab.client_key.trim().to_string()) // 调用 Some
             }, // 块结束
+            max_response_bytes: None, // 字段 max_response_bytes
         }; // 块结束
         let (tx, rx) = mpsc::channel(); // 调用 let
         tab.rx = Some(rx); // 语句
@@ -5446,6 +5447,7 @@ fn example_to_record(ex: &ResponseExample) -> ResponseRecord { // 函数 example
             .collect(), // 语句
         body: ex.body.clone().unwrap_or_default(), // 字段 body
         binary: false, // 字段 binary
+        body_truncated: false, // 字段 body_truncated
         elapsed_ms: 0, // 字段 elapsed_ms
         final_url: String::new(), // 字段 final_url
         dns_ms: None, // 字段 dns_ms

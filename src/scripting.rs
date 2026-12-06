@@ -11,6 +11,8 @@ use crate::model::Event; // 引入依赖
 use serde_json::Value; // 引入依赖
 use std::collections::HashMap; // 引入依赖
 
+const MAX_SCRIPT_BYTES: usize = 4 * 1024 * 1024; // 4 MiB
+
 #[derive(Clone)] // 语句
 pub struct TestResult { // 结构体 TestResult
     pub name: String, // 字段 name
@@ -264,8 +266,8 @@ fn includes(lhs: &Val, needle: &Val) -> bool { // 函数 includes
 /// `match(/regex/)` against a value rendered as a string.
 fn match_regex(lhs: &Val, args_text: &str) -> bool { // 函数 match_regex
     let t = args_text.trim(); // 变量 t
-    let pat = if t.len() >= 2 && t.starts_with('/') { // 变量 pat
-        let end = t.rfind('/').unwrap_or(t.len() - 1); // 变量 end
+    let end = t.rfind('/').unwrap_or(0); // 变量 end
+    let pat = if t.len() >= 2 && t.starts_with('/') && end > 0 { // 变量 pat
         t[1..end].to_string() // 语句
     } else { // 语句
         unquote(t) // 调用 unquote
@@ -510,6 +512,18 @@ pub fn run(script: &str, resp: Option<&ResponseRecord>) -> ScriptOutput { // 函
 /// Like [`run`] but exposes merged variables / iteration data to `pm.*` getters.
 pub fn run_env(script: &str, resp: Option<&ResponseRecord>, env: &ScriptEnv) -> ScriptOutput { // 函数 run_env
     let mut out = ScriptOutput::default(); // 变量 out
+    if script.len() > MAX_SCRIPT_BYTES { // 条件分支
+        out.tests.push(TestResult { // 语句
+            name: "script".to_string(), // 字段 name
+            passed: false, // 字段 passed
+            error: Some(format!( // 调用 Some
+                "script is too large ({} bytes, limit {} bytes)", // 语句
+                script.len(), // 语句
+                MAX_SCRIPT_BYTES // 语句
+            )), // 语句
+        }); // 语句
+        return out; // 返回
+    } // 块结束
     let mut i = 0; // 变量 i
     let bytes = script; // 变量 bytes
     while let Some(rel) = bytes[i..].find("pm.test(") { // 循环
@@ -590,6 +604,7 @@ mod tests { // 模块 tests
             headers: vec![], // 字段 headers
             body: body.into(), // 字段 body
             binary: false, // 字段 binary
+            body_truncated: false, // 字段 body_truncated
             elapsed_ms: 12, // 字段 elapsed_ms
             final_url: "http://x".into(), // 字段 final_url
             dns_ms: None, // 字段 dns_ms
@@ -676,5 +691,14 @@ mod tests { // 模块 tests
             assert!(t.passed, "{} failed: {:?}", t.name, t.error); // 语句
         } // 块结束
         assert!(!out.tests[8].passed); // 语句
+    } // 块结束
+
+    #[test] // 语句
+    fn malformed_regex_literal_does_not_panic() { // 函数 malformed_regex_literal_does_not_panic
+        let r = resp(200, r#"{"name":"z"}"#); // 变量 r
+        let s = r#"pm.test("bad", function () { pm.expect(pm.response.json().name).to.match(/z); });"#; // 变量 s
+        let out = run(s, Some(&r)); // 变量 out
+        assert_eq!(out.tests.len(), 1); // 语句
+        assert!(!out.tests[0].passed); // 语句
     } // 块结束
 } // 块结束

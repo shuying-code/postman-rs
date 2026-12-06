@@ -234,6 +234,7 @@ mod tests { // 模块 tests
             headers: vec![("content-type".into(), "application/json".into())], // 字段 headers
             body: body.into(), // 字段 body
             binary: false, // 字段 binary
+            body_truncated: false, // 字段 body_truncated
             elapsed_ms: 10, // 字段 elapsed_ms
             final_url: "http://x".into(), // 字段 final_url
             dns_ms: None, // 字段 dns_ms

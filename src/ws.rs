@@ -59,9 +59,9 @@ pub fn run_collect(cfg: &WsConfig) -> Result<Vec<String>> { // 函数 run_collec
 
     for m in &cfg.messages { // 循环
         let msg = if cfg.binary { // 变量 msg
-            Message::Binary(m.as_bytes().to_vec()) // 调用 Binary
+            Message::Binary(m.as_bytes().to_vec().into()) // 调用 Binary
         } else { // 语句
-            Message::Text(m.clone()) // 调用 Text
+            Message::Text(m.clone().into()) // 调用 Text
         }; // 块结束
         socket // 语句
             .send(msg) // 语句
