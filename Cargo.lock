@@ -2107,6 +2107,118 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
 
 [[package]]
+name = "pmrs-application"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "csv",
+ "pmrs-domain",
+ "pmrs-infra-http",
+ "pmrs-script",
+ "serde_json",
+ "serde_yaml",
+ "uuid",
+]
+
+[[package]]
+name = "pmrs-cli"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "clap",
+ "pmrs-application",
+ "pmrs-domain",
+ "pmrs-infra-http",
+ "pmrs-infra-realtime",
+ "pmrs-script",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
+name = "pmrs-domain"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "rand 0.8.8",
+ "regex",
+ "serde",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
+name = "pmrs-gui"
+version = "0.2.0"
+dependencies = [
+ "chrono",
+ "eframe",
+ "egui",
+ "pmrs-application",
+ "pmrs-domain",
+ "pmrs-infra-http",
+ "pmrs-infra-realtime",
+ "pmrs-script",
+ "pmrs-ui",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
+name = "pmrs-infra-http"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "chrono",
+ "cookie",
+ "hmac",
+ "md-5",
+ "pmrs-domain",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "pmrs-infra-realtime"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "pmrs-domain",
+ "serde_json",
+ "tungstenite",
+ "url",
+]
+
+[[package]]
+name = "pmrs-script"
+version = "0.2.0"
+dependencies = [
+ "pmrs-domain",
+ "regex",
+ "serde_json",
+]
+
+[[package]]
+name = "pmrs-ui"
+version = "0.2.0"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "egui",
+ "pmrs-domain",
+ "serde_json",
+]
+
+[[package]]
 name = "png"
 version = "0.18.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2131,33 +2243,6 @@ dependencies = [
  "pin-project-lite",
  "rustix 1.1.6",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "postman-rs"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "chrono",
- "clap",
- "cookie",
- "csv",
- "eframe",
- "hmac",
- "md-5",
- "rand 0.8.8",
- "regex",
- "reqwest",
- "serde",
- "serde_json",
- "serde_yaml",
- "sha1",
- "sha2",
- "thiserror 1.0.69",
- "tungstenite",
- "url",
- "uuid",
 ]
 
 [[package]]

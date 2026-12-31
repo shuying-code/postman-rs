@@ -1,4 +1,4 @@
-# Produce a fully self-contained Windows executable: statically link the
-# MSVC CRT (vcruntime + UCRT) so no Visual C++ Redistributable is required.
+# Use LLVM's fast linker on Windows MSVC for rapid incremental builds.
+# For fully self-contained release binaries, pass RUSTFLAGS="-C target-feature=+crt-static".
 [target.x86_64-pc-windows-msvc]
-rustflags = ["-C", "target-feature=+crt-static"]
+linker = "lld-link.exe"

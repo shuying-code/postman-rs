@@ -1,0 +1,12 @@
+[package]
+name = "pmrs-infra-realtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+pmrs-domain = { path = "../pmrs-domain" }
+anyhow.workspace = true
+serde_json.workspace = true
+tungstenite.workspace = true
+url.workspace = true

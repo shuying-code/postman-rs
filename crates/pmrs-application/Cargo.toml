@@ -1,0 +1,15 @@
+[package]
+name = "pmrs-application"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+pmrs-domain = { path = "../pmrs-domain" }
+pmrs-script = { path = "../pmrs-script" }
+pmrs-infra-http = { path = "../pmrs-infra-http" }
+anyhow.workspace = true
+csv.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+uuid.workspace = true

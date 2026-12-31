@@ -1,0 +1,21 @@
+[package]
+name = "pmrs-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "pmrs"
+path = "src/main.rs"
+
+[dependencies]
+pmrs-domain = { path = "../pmrs-domain" }
+pmrs-script = { path = "../pmrs-script" }
+pmrs-infra-http = { path = "../pmrs-infra-http" }
+pmrs-infra-realtime = { path = "../pmrs-infra-realtime" }
+pmrs-application = { path = "../pmrs-application" }
+anyhow.workspace = true
+chrono.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
