@@ -1,7 +1,7 @@
-use postman_rs::http;
-use postman_rs::model::*;
-use postman_rs::runner;
-use postman_rs::variables::VarContext;
+use postman_rs::application::runner;
+use postman_rs::domain::model::*;
+use postman_rs::domain::variables::VarContext;
+use postman_rs::infrastructure::http;
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::thread;
@@ -124,7 +124,16 @@ fn run_collection_end_to_end() {
     let c = demo_collection(&base);
     let summary = runner::run_collection(&c, None, 1, vec![], 0, 5);
     assert_eq!(summary.total, 2);
-    assert_eq!(summary.failed, 0, "results: {:?}", summary.results.iter().map(|r| (&r.name, r.code, r.passed)).collect::<Vec<_>>());
+    assert_eq!(
+        summary.failed,
+        0,
+        "results: {:?}",
+        summary
+            .results
+            .iter()
+            .map(|r| (&r.name, r.code, r.passed))
+            .collect::<Vec<_>>()
+    );
 }
 
 /// 验证 P3-1 脚本引擎在集合运行器中的端到端集成：
@@ -174,7 +183,11 @@ fn run_collection_with_pm_scripts() {
     };
     let summary = runner::run_collection(&c, None, 1, vec![], 0, 5);
     assert_eq!(summary.total, 1);
-    assert_eq!(summary.results[0].code, Some(201), "前置脚本应把 {{path}} 解析为 users");
+    assert_eq!(
+        summary.results[0].code,
+        Some(201),
+        "前置脚本应把 {{path}} 解析为 users"
+    );
     let names: Vec<(String, bool)> = summary.results[0]
         .tests
         .iter()
