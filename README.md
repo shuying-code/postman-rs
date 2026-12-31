@@ -1,24 +1,30 @@
 # postman-rs (`pmrs`)
 
-<p align="center">🌐 <b>Language</b>：<a href="README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.pt-BR.md">Português</a></p>
+<p align="center">🌐 <b>语言 / Language</b>：<a href="README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.pt-BR.md">Português</a></p>
 
 一个用 Rust 编写的 **本地化、无账号、无付费、无会员限制** 的 Postman 风格 API 客户端。
 它复刻了 Postman 最常用的**本地**能力，采用 **Postman Collection v2.1** 兼容格式，跨平台单二进制（Windows / macOS / Linux）。
 
 <p>
+  <img alt="Release Build" src="https://github.com/shuying-code/postman-rs/actions/workflows/release.yml/badge.svg">
   <img alt="Rust" src="https://img.shields.io/badge/rust-1.80%2B-orange">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue">
   <img alt="License" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green">
   <img alt="Postman format" src="https://img.shields.io/badge/format-Postman%20v2.1-ff6c37">
+  <img alt="Release" src="https://img.shields.io/github/v/release/shuying-code/postman-rs?display_name=tag">
 </p>
 
 > 本项目不连接 Postman 云端，不含登录、订阅、试用、Stripe、遥测。**所有功能对任何人无条件可用。**
 
 ---
 
-## 为什么「无限制」
+## 为什么选择 postman-rs（为什么「无限制」）
 
 Postman 的付费与登录主要约束**云端能力**（同步、团队、云端 Mock/Monitor、Vault、Governance、AI 等）。本工具只实现**不依赖云端**的本地能力，因此天然不需要账号、不需要付费、没有配额。设计上移除了登录/订阅/会员限制，所有本地功能无条件可用。
+
+- **双形态单二进制**：同时提供 `pmrs`（CLI）与 `pmrs-gui`（纯 Rust `egui/eframe` 桌面客户端，无 WebView、免安装）。
+- **完全本地文件工作区**：纯 JSON / JSONL 存储，无数据库、无云端，可直接纳入 Git 管理。
+- **8-Crate 并行 Workspace**：按 DDD 四层边界拆分独立 Crate，编译并行度高、CLI 与 GUI 共享同一核心。
 
 ---
 
@@ -26,7 +32,7 @@ Postman 的付费与登录主要约束**云端能力**（同步、团队、云�
 
 - 任意 HTTP 方法发送；Header/Query/Body（raw/json/urlencoded/form-data/file/graphql）
 - 变量：`{{name}}` 递归解析；作用域 `cli vars > iteration data > environment > collection > globals`
-- 动态变量：`{{$randomInt}}`、`{{$randomUUID}}`、`{{$guid}}`、`{{$timestamp}}`、`{{$isoTimestamp}}`、`{{$randomAlphaNumeric}}`、`{{$randomBoolean}}`、`{{$randomFirstName}}`、`{{$randomLastName}}`、`{{$randomEmail}}`、`{{$randomPassword}}`、`{{$randomCity}}`、`{{$randomCountry}}`、`{{$randomPhoneNumber}}`、`{{$randomIP}}`、`{{$randomColor}}`、`{{$randomHexColor}}`、`{{$randomAbbreviation}}`
+- 动态变量：`{{$randomInt}}`、`{{$randomUUID}}`、`{{$guid}}`、`{{$timestamp}}`、`{{$isoTimestamp}}`、`{{$randomAlphaNumeric}}`、`{{$randomBoolean}}`、`{{$randomFirstName}}`、`{{$randomLastName}}`、`{{$randomEmail}}`、`{{$randomPassword}}`、`{{$randomCity}}`、`{{$randomCountry}}`、`{{$randomPhoneNumber}}`、`{{$randomIP}}`、`{{$randomColor}}`、`{{$randomHexColor}}`、`{{$randomAbbreviation}}`（及 `$randomLorem*` / `$randomImageUrl` / `$randomAvatar` 等扩展变量）
 - 鉴权：Bearer / Basic / API Key（header 或 query）
 - 集合 / 文件夹 / 请求 树；集合变量
 - 环境 / 全局变量；历史记录
@@ -36,7 +42,7 @@ Postman 的付费与登录主要约束**云端能力**（同步、团队、云�
 - 导出：Postman Collection v2.1 / Environment
 - 断言：声明式（status / json_path / json_path_exists / body_contains / body_equals / header / max_time_ms / response_time / regex）+ 常见 `pm.test(...status(N))` / `to.have.header(...)` 解析
 - 协议/进阶：WebSocket（`pmrs ws`）、SSE（`pmrs sse`）、MQTT（`pmrs mqtt`）、GraphQL（`pmrs graphql`）、本地 Mock 服务（`pmrs mock`）、性能压测（`pmrs perf`）
-- 网络：代理（`PMRS_PROXY`）、CA 证书包（`PMRS_CA_BUNDLE`）、客户端证书（`PMRS_CLIENT_CERT`/`PMRS_CLIENT_KEY`）、跳过校验（`PMRS_INSECURE=1`）、连接超时与最大重定向、持久 Cookie jar（`~/.postman-rs/cookies.json`）
+- 网络：代理（`PMRS_PROXY`）、CA 证书包（`PMRS_CA_BUNDLE`）、客户端证书（`PMRS_CLIENT_CERT`/`PMRS_CLIENT_KEY`）、跳过校验（`PMRS_INSECURE=1`）、连接超时与最大重定向、最大响应体（`PMRS_MAX_RESPONSE_MB`）、持久 Cookie jar（`~/.postman-rs/cookies.json`）
 - OAuth2：client_credentials / password / refresh_token / accessToken
 
 ### 与 Postman 云端能力的差异（有意不实现）
@@ -45,6 +51,38 @@ Postman 的付费与登录主要约束**云端能力**（同步、团队、云�
 - Socket.IO / gRPC 工作台、云端同步、团队协作、云端 Mock/Monitor、Vault、Governance、AI 等需要账号或付费的云端能力
 
 这些属于 Postman 的**云端/付费**能力；本工具刻意去除登录、订阅、试用、会员等限制，所有本地功能无条件可用。
+
+## 技术栈与架构
+
+| 层 / 类别 | 技术 / 说明 |
+|---|---|
+| HTTP 客户端 | `reqwest 0.12`（`blocking` / `json` / `multipart` / `rustls-tls` / `gzip` / `brotli` / `deflate` / `cookies` / `socks`，零 OpenSSL 依赖） |
+| 实时协议 | `tungstenite 0.29`（`rustls-tls-webpki-roots`，WebSocket）+ 原生 SSE / MQTT / Mock |
+| CLI 框架 | `clap 4`（`derive`） |
+| GUI 框架 | `egui 0.29` / `eframe 0.29`（`glow` + `default_fonts`，无 WebView） |
+| 序列化与数据 | `serde` / `serde_json` / `serde_yaml` / `csv` / `regex` |
+| 认证与编码 | `hmac` / `sha1` / `sha2` / `md-5` / `base64` / `cookie` / `url` |
+| 基础工具 | `anyhow` / `thiserror` / `chrono` / `uuid` / `rand` |
+| 容器镜像 | `Dockerfile`（`rust:1-slim` 构建 `pmrs` CLI + `debian:bookworm-slim` 运行时） |
+| 发布构建 | Rust `edition = "2021"`、thin-LTO、`strip = "symbols"` |
+
+**DDD 四层架构与 8-Crate 并行 Workspace**
+
+```text
+pmrs-cli (bin: pmrs)       pmrs-gui (bin: pmrs-gui)
+       │                          │
+       │                          ▼
+       │                       pmrs-ui (egui 界面组件、状态、主题)
+       ▼                          │
+pmrs-application (Runner / 导入导出 / 压测)
+       │
+       ├──► pmrs-script         (轻量 pm.* 脚本与声明式断言引擎)
+       ├──► pmrs-infra-http     (reqwest HTTP / SSE / 本地文件存储)
+       └──► pmrs-infra-realtime (WebSocket / MQTT / 本地 Mock 服务)
+                  │
+                  ▼
+            pmrs-domain         (Postman v2.1 模型 / DTO / 变量 / 13 语言代码生成)
+```
 
 ## 图形界面（GUI，pmrs-gui）
 
@@ -65,14 +103,14 @@ Postman 的付费与登录主要约束**云端能力**（同步、团队、云�
 - **请求描述**：请求区「描述」子标签，支持 Markdown，保存时写入 `item.description`（导出 v2.1 一并保留）
 - **继承语义**：发送时自动继承集合/文件夹级鉴权、文件夹变量与集合/文件夹级 pre-request/test 脚本；全局变量在 GUI 发送时生效
 - **更全的细节**：方法下拉 16 种；`pm.expect` 新增 `.not`/`lengthOf`/`property`/`a`/`match`/`oneOf`/`closeTo` 等匹配器；动态变量再补 ~30 个（`$randomLorem*` / `$randomImageUrl` / `$randomAvatar` 等）
-- **8 套主题 + 渐变背景**：Postman 浅色 / Postman 深色 / 午夜蓝 / 石墨灰 / 暖沙（浅）/ 森林绿 / 樱粉（浅）/ 高对比；顶栏「主题」下拉即切，选择会自动记忆（`~/.postman-rs/gui_theme.txt`），也可用环境变量 `PMRS_THEME=<0-7>` 指定
+- **8 套主题 + 渐变背景**：Postman 浅色 / Postman 深色 / 午夜蓝 / 石墨灰 / 暖沙（浅）/ 森林绿 / 樱粉（浅）/ 高对比；顶栏「主题」下拉即切，选择会自动记忆（`~/.postman-rs/gui_theme.txt`），也可用环境变量 `PMRS_GUI_THEME=<0-7>` 指定
 - **统一设计系统**：圆角卡片 + 柔和阴影、下划线式标签页、分段式侧栏导航、顶部品牌渐变条、品牌色药丸按钮；深/浅主题下原生控件（下拉、输入框、复选框）均随主题一致着色
 - Windows 为 **Windows GUI 子系统**（无黑色控制台窗口），静态链接 C 运行库
 
 启动：
 
 ```powershell
-F:\codex工作区\postman-rs\dist\pmrs-gui-windows-x64.exe
+.\dist\pmrs-gui-windows-x64.exe
 ```
 
 首次打开时，左栏若为空，是因为本地工作区还没有集合。可先导入示例：
@@ -82,61 +120,72 @@ F:\codex工作区\postman-rs\dist\pmrs-gui-windows-x64.exe
 .\pmrs.exe import .\examples\demo_environment.json --format postman
 ```
 
+### 图形界面快速上手
+
+1. 双击 `pmrs-gui-windows-x64.exe`（免安装；macOS 用 `pmrs-gui-macos-universal`）。首次左栏为空属正常，先导入示例或新建集合。
+2. 顶栏选择「环境」「主题」；右侧多标签构建请求（参数 / 授权 / 请求头 / 请求体 / 测试 / 脚本 / 设置 / 描述）。
+3. 点「发送」查看响应（响应体 / 响应头 / Cookies / 测试 / 计时）；侧栏「控制台」可查看请求/响应/脚本日志。
+4. 左栏「工具」页可导入、运行集合、生成代码、切换主题、管理 Cookie、使用 WebSocket 工作台。
+
 > 界面为中文；程序会按平台自动加载系统 CJK 字体，避免缺字方框。
 
----
+## 支持的平台
 
-## 目录结构（DDD 四层架构）
-
-```text
-src/
-├── interfaces/       # 接口层：CLI 输出安全格式化 (output.rs)
-├── application/      # 应用层：集合运行器、压测与导入导出 (runner.rs / perf.rs / import_export.rs)
-├── domain/           # 领域层：模型、变量、断言、脚本与代码生成 (model/variables/tests_engine/scripting/codegen)
-├── infrastructure/   # 基础设施层：存储与协议客户端 (storage/http/ws/sse/mqtt/mock)
-├── bin/gui.rs        # egui 桌面图形界面入口
-├── lib.rs            # 核心库导出入口
-└── main.rs           # pmrs 命令行入口
-```
+| 平台 | 状态 | 说明 |
+|---|---|---|
+| Windows x64 | ✅ 已构建验证 | CLI (`pmrs-windows-x64.exe`) + GUI (`pmrs-gui-windows-x64.exe`) |
+| macOS（Intel / Apple Silicon） | ✅ CI 构建（universal） | 由 `release.yml` 产出通用二进制（亦可用 `scripts/build-macos.sh` 在 Mac 上构建） |
+| Linux x64 | ✅ CI 构建 | 由 `release.yml` 产出 CLI + GUI 压缩包（无 OpenSSL 依赖） |
 
 ## 构建
 
+需要 Rust **1.80+**（`edition = "2021"`）。
+
 ```bash
-cd F:\codex工作区\postman-rs
+cd postman-rs
 cargo build --release
 # 产物: target/release/pmrs(.exe)       —— 命令行
 #       target/release/pmrs-gui(.exe)   —— 图形界面
 ```
 
-打包到 `dist/`：
+### Windows（MSVC）
 
 ```powershell
+cargo build --release
 Copy-Item target/release/pmrs.exe     dist/pmrs-windows-x64.exe -Force
 Copy-Item target/release/pmrs-gui.exe dist/pmrs-gui-windows-x64.exe -Force
+```
+
+### macOS（Apple Silicon 与 Intel 通用）
+
+```bash
+chmod +x scripts/build-macos.sh
+./scripts/build-macos.sh
+# 产物: dist/pmrs-macos-universal  （lipo 合并 arm64 + x86_64）
+```
+
+### Linux
+
+```bash
+cargo build --release
 ```
 
 跨平台：Rust + reqwest(rustls) 无 OpenSSL 依赖，可在 Windows / macOS / Linux 直接编译。
 
 ## 预编译 / 跨平台产物
 
+- **Releases**：<https://github.com/shuying-code/postman-rs/releases>（Windows x64 zip、macOS universal tar.gz、Linux x64 tar.gz）。
+- **统一发布工作流**：`.github/workflows/release.yml`（`Release Build`）支持手动触发及 `vXX.XX.XX` 标签触发，自动递增版本号并并行构建 `windows-latest` / `macos-latest` / `ubuntu-latest` 三平台产物与 GHCR 镜像，自动生成 `SHA256SUMS.txt` 并附加到 Release。
+
 | 平台 | 产物 | 获取方式 |
 |---|---|---|
-| Windows x64 | `dist/pmrs-windows-x64.exe`（CLI，已生成）<br>`dist/pmrs-gui-windows-x64.exe`（GUI，已生成） | 本机 `cargo build --release` 后打包 |
-| macOS（Universal：arm64 + x86_64） | `pmrs-macos-universal` + `pmrs-gui-macos-universal` | **必须在 macOS 上构建**：运行 `scripts/build-macos.sh`，或用 CI |
-| Linux x64 | `pmrs-linux-x64` + `pmrs-gui-linux-x64` | 在 Linux 上 `cargo build --release`，或用 CI |
+| Windows x64 | `pmrs-windows-x64.zip`（CLI）<br>`pmrs-gui-windows-x64.zip`（GUI） | Release 下载或本机 `cargo build --release` |
+| macOS（Universal：arm64 + x86_64） | `pmrs-macos-universal.tar.gz`（含 CLI + GUI） | Release 下载，或在 Mac 上运行 `scripts/build-macos.sh` |
+| Linux x64 | `pmrs-linux-x64.tar.gz`（含 CLI + GUI） | Release 下载或 Linux `cargo build --release` |
 
 ### 为什么 macOS 不能在这台 Windows 上直接编译
 
-生成 macOS 可执行文件（Mach-O）需要 **macOS SDK + `ld64`/`clang` 交叉工具链**（osxcross 等，且 Apple SDK 有许可限制）。本机仅有 `x86_64-pc-windows-msvc` 目标、无 `clang(o64/oa64)` 与 `ld64`，因此无法在 Windows 上链接出真正的 macOS 二进制。macOS 的 Rust 程序需在 **Mac 真机** 上编译。
-
-### 在 Mac 上生成（Apple Silicon 与 Intel 通用）
-
-```bash
-cd postman-rs
-chmod +x scripts/build-macos.sh
-./scripts/build-macos.sh
-# 产物: dist/pmrs-macos-universal  （lipo 合并 arm64 + x86_64）
-```
+生成 macOS 可执行文件（Mach-O）需要 **macOS SDK + `ld64`/`clang` 交叉工具链**（osxcross 等，且 Apple SDK 有许可限制）。本机仅有 `x86_64-pc-windows-msvc` 目标、无 `clang(o64/oa64)` 与 `ld64`，因此无法在 Windows 上链接出真正的 macOS 二进制。macOS 的 Rust 程序需在 **Mac 真机** 或 CI 的 `macos-latest` runner 上编译。
 
 首次运行下载者若被 Gatekeeper 拦截：
 
@@ -145,13 +194,9 @@ xattr -d com.apple.quarantine ./pmrs-macos-universal
 # 或右键 -> 打开；本项目已在构建时做 ad-hoc 签名（codesign -s -）
 ```
 
-### 用 CI 自动产出三平台
-
-仓库已包含 `.github/workflows/build.yml`：推送后自动在 `windows-latest` / `macos-latest` / `ubuntu-latest` 上构建，并上传 `pmrs-windows-x64.zip`、`pmrs-gui-windows-x64.zip`、`pmrs-macos-universal.tar.gz`、`pmrs-linux-x64.tar.gz`。
-
 ### 容器镜像（GitHub Packages / GHCR）
 
-仓库包含 `Dockerfile` 与 `.github/workflows/docker.yml`：推送到 `main` 或打 `v*` 标签时，会自动构建 **CLI 镜像**并推送到 GitHub 容器注册表，可在 `Packages` 页面下载 `ghcr.io/shuying-code/postman-rs`。
+仓库包含 `Dockerfile` 与统一发布工作流 `.github/workflows/release.yml`：构建 **CLI 镜像**并推送到 GitHub 容器注册表 `ghcr.io/shuying-code/postman-rs`。
 
 ```bash
 # 拉取并运行 CLI
@@ -162,8 +207,6 @@ docker run --rm ghcr.io/shuying-code/postman-rs:latest send "https://httpbin.org
 docker run --rm -v "$PWD:/work" -w /work \
   ghcr.io/shuying-code/postman-rs:latest run examples/demo_collection.json -i 2
 ```
-
----
 
 ## 使用
 
@@ -210,77 +253,49 @@ pmrs history list
 pmrs history clear
 ```
 
----
+## 配置
 
-## 工作区（本地）
+所有配置均通过环境变量或本地工作区文件管理（见「工作区与数据目录」）：
+
+| 变量 | 作用 |
+|---|---|
+| `PMRS_HOME` | 工作区根目录（默认 `~/.postman-rs`） |
+| `PMRS_PROXY` | HTTP/SOCKS 代理，如 `http://127.0.0.1:7890`、`socks5h://127.0.0.1:1080` |
+| `PMRS_CA_BUNDLE` | 自定义 CA 证书（PEM）路径 |
+| `PMRS_CLIENT_CERT` / `PMRS_CLIENT_KEY` | 客户端证书 / 私钥（PEM），自动拼接用于 mTLS |
+| `PMRS_INSECURE` | 设为 `1` 时跳过 TLS 校验 |
+| `PMRS_CONNECT_TIMEOUT` | 连接超时（秒） |
+| `PMRS_MAX_REDIRECTS` | 最大重定向次数（默认 10） |
+| `PMRS_MAX_RESPONSE_MB` | 最大响应体大小（MB，范围 `1..256`，默认 `16`） |
+| `PMRS_GUI_THEME` | GUI 主题编号 `0..7`（会持久化到 `gui_theme.txt`） |
+| `PMRS_GUI_SIDEBAR` | GUI 初始侧栏页 `0..5`（集合 / 环境 / 全局 / 历史 / 工具 / 控制台） |
+| `PMRS_GUI_DEMO` | 截图/验收用种子开关（仅设置时生效） |
+| `PMRS_GUI_BODYTYPE` / `PMRS_GUI_AUTHKIND` / `PMRS_GUI_REQTAB` | GUI 调试/验收初始请求体类型、授权类型与子标签页 |
+
+## 工作区与数据目录
 
 默认目录 `~/.postman-rs`（可用环境变量 `PMRS_HOME` 覆盖）：
-```
+
+| 平台 | 默认路径 |
+|---|---|
+| Windows | `%USERPROFILE%\.postman-rs\` |
+| macOS / Linux | `~/.postman-rs/`（目录权限 `0700`，私有文件 `0600`） |
+
+```text
 ~/.postman-rs/
-├─ collections/*.json
-├─ environments/*.json
-└─ history.jsonl
+├── collections/*.json
+├── environments/*.json
+├── exports/             # GUI 导出默认目录
+├── cookies.json         # 持久 Cookie jar
+├── gui_theme.txt        # GUI 主题偏好
+└── history.jsonl        # 请求历史
 ```
+
 纯文件、可纳入 git、无数据库、无云端。
 
----
+## API / CLI 与后端概览
 
-## 验收
-
-```bash
-cargo test          # 单元 + 集成（本地起 HTTP 服务器）
-cargo build --release
-```
-
-集成测试 `tests/integration.rs` 会启动本地 HTTP 服务器并验证：
-- 单请求发送（200 + 正文）；
-- 集合 Runner 端到端（两个请求、断言全通过）。
-
-「无条件」核验：业务代码中不存在 login/token/paywall/subscription/stripe/license 的强制分支。
-
----
-
-## 常见问题（FAQ）
-
-**Q：编译后的文件在哪里？**
-
-- GUI：`F:\codex工作区\postman-rs\dist\pmrs-gui-windows-x64.exe`（`target\release\pmrs-gui.exe` 的副本）
-- CLI：`F:\codex工作区\postman-rs\dist\pmrs-windows-x64.exe`
-- 压缩包：`dist\pmrs-gui-windows-x64.zip`、`dist\pmrs-windows-x64.zip`
-
-**Q：Windows 产物为什么“安装不了”？**
-
-本项目是**免安装的绿色单文件程序**，不是 MSI/EXE 安装包，没有安装向导。直接**双击 `pmrs-gui-windows-x64.exe` 即可运行**，无需安装。如果系统提示“需要管理员权限/找不到安装程序”，那是把它误当成安装包了。若被 SmartScreen 拦截，点“更多信息 → 仍要运行”。
-
-**Q：为什么之前没有图形界面？**
-
-早期 `dist` 里只有命令行 `pmrs`。现在已提供基于 **egui/eframe** 的纯 Rust 桌面程序 `pmrs-gui`（编译为 Windows GUI 子系统，双击即开、无黑色控制台窗口），界面为中文。
-
-**Q：怎么换主题 / 背景？**
-
-顶栏右侧「主题」下拉可选 8 套配色（含深/浅），主内容区带纵向渐变背景；选择会自动记忆。也可用 `PMRS_THEME=0..7` 启动参数强制指定。列表顺序：0 Postman 浅色、1 Postman 深色、2 午夜蓝、3 石墨灰、4 暖沙、5 森林绿、6 樱粉、7 高对比。
-
-**Q：macOS 版本怎么获得？**
-
-macOS 的 Mach-O 二进制**无法在 Windows 上交叉编译**（需要 macOS SDK + ld64/clang）。在 Mac 真机上运行 `scripts/build-macos.sh` 生成 `pmrs-macos-universal` 与 `pmrs-gui-macos-universal`（arm64+x86_64 通用），或使用仓库内 CI（`.github/workflows/build.yml`）自动产出。
-
----
-
-## 问题反馈（Issues）
-
-遇到问题或有建议？欢迎通过 GitHub Issues 反馈：<https://github.com/shuying-code/postman-rs/issues/new/choose>。提交前请先阅读 **[使用反馈指南](docs/FEEDBACK.md)**。
-
-- **🐞 Bug / 问题反馈**：可复现的功能异常、崩溃、报错
-- **💡 功能建议**：新功能或改进
-- **❓ 使用咨询 / 反馈**：用法、配置与一般性反馈
-
-为便于**复现与修复**，请在报告中尽量提供：版本/构建号、运行方式（GUI / CLI / 容器）、系统与架构、**复现步骤**、预期与实际结果、**日志 / 控制台输出**、以及**最小复现样例**（Collection / 环境 JSON，或一条 cURL 命令）、出现频率与网络环境（代理 / 证书）、截图或录屏等。
-
-> 维护者通常**每周集中处理 / 回复一次** issue（约每周更新）；同一问题请勿重复提交，补充信息请在原 issue 追加评论。
-
----
-
-## CLI 命令参考
+### CLI 命令参考
 
 `pmrs` 提供 16 组子命令（`pmrs --help` 或 `pmrs <cmd> --help` 查看全部参数）：
 
@@ -305,67 +320,114 @@ macOS 的 Mach-O 二进制**无法在 Windows 上交叉编译**（需要 macOS S
 
 > `codegen -l` 支持：`curl / http / rust / python / js / go / nodejs / java / csharp / php / ruby / powershell / swift`。
 
-## 环境变量
-
-| 变量 | 作用 |
-|---|---|
-| `PMRS_HOME` | 工作区根目录（默认 `~/.postman-rs`） |
-| `PMRS_PROXY` | HTTP/SOCKS 代理，如 `http://127.0.0.1:7890`、`socks5h://127.0.0.1:1080` |
-| `PMRS_CA_BUNDLE` | 自定义 CA 证书（PEM）路径 |
-| `PMRS_CLIENT_CERT` / `PMRS_CLIENT_KEY` | 客户端证书 / 私钥（PEM），自动拼接用于 mTLS |
-| `PMRS_INSECURE` | 设为 `1` 时跳过 TLS 校验 |
-| `PMRS_CONNECT_TIMEOUT` | 连接超时（秒） |
-| `PMRS_MAX_REDIRECTS` | 最大重定向次数（默认 10） |
-| `PMRS_THEME` | GUI 主题编号 `0..7` |
-| `PMRS_GUI_SIDEBAR` | GUI 初始侧栏页 `0..5`（集合 / 环境 / 全局 / 历史 / 工具 / 控制台） |
-
-## 图形界面（快速上手）
-
-1. 双击 `pmrs-gui-windows-x64.exe`（免安装；macOS 用 `pmrs-gui-macos-universal`）。首次左栏为空属正常，先导入示例或新建集合。
-2. 顶栏选择「环境」「主题」；右侧多标签构建请求（参数 / 授权 / 请求头 / 请求体 / 测试 / 脚本 / 设置 / 描述）。
-3. 点「发送」查看响应（响应体 / 响应头 / Cookies / 测试 / 计时）；侧栏「控制台」可查看请求/响应/脚本日志。
-4. 左栏「工具」页可导入、运行集合、生成代码、切换主题、管理 Cookie、使用 WebSocket 工作台。
-
-## 用户操作手册
-
-完整的分步操作说明（界面总览、请求构建、集合与环境、导入导出、运行器、代码生成、协议工具、快捷键与 FAQ）见 **[用户操作手册](docs/用户操作手册.md)**。
-
 ## 项目结构
 
-```
+仓库已拆分为 **8-Crate 并行 Cargo Workspace**（DDD 四层架构 + 独立 CLI / GUI 入口）：
+
+```text
 postman-rs/
-├─ src/
-│  ├─ main.rs          # CLI（clap）入口与 16 组子命令
-│  ├─ bin/gui.rs       # pmrs-gui（egui/eframe 桌面程序，中文界面）
-│  ├─ model.rs         # Postman v2.1 数据模型（Collection/Item/Request/UrlSpec/Auth/Body…）
-│  ├─ http.rs          # reqwest 执行、鉴权、Cookie、计时、NetConfig
-│  ├─ variables.rs     # 变量作用域 + 动态变量
-│  ├─ scripting.rs     # 轻量 pm.* 脚本（pm.test / pm.expect / pm.response…）
-│  ├─ tests_engine.rs  # 声明式断言引擎
-│  ├─ runner.rs        # Collection Runner
-│  ├─ import_export.rs # 导入/导出（postman / openapi / curl / har）
-│  ├─ codegen.rs       # 13 语言代码生成
-│  ├─ ws.rs / sse.rs / mqtt.rs / mock.rs / perf.rs
-│  └─ storage.rs       # 本地文件工作区
-├─ tests/integration.rs
-├─ examples/           # demo collection / environment / sample.curl
-├─ scripts/build-macos.sh
-├─ docs/               # 逆向分析、功能矩阵、Rust 复刻架构与验收文档（见 docs/README.md）
-├─ .github/            # Issue 模板与 CI / build / Docker 工作流
-├─ Dockerfile          # 容器镜像（pmrs CLI）
-├─ .editorconfig / .gitattributes / rustfmt.toml    # 代码风格与换行统一
-├─ CONTRIBUTING.md / SECURITY.md / CODE_OF_CONDUCT.md
-└─ dist/               # 预编译产物（git 忽略）
+├── crates/
+│   ├── pmrs-domain/          领域层：Postman v2.1 模型 (model.rs)、DTO (dto.rs)、变量 (variables.rs)、13 语言代码生成 (codegen.rs)
+│   ├── pmrs-script/          脚本与断言层：轻量 pm.* 脚本 (scripting.rs)、声明式断言引擎 (tests_engine.rs)
+│   ├── pmrs-infra-http/      基础设施（HTTP/存储）：reqwest 执行/鉴权/Cookie (http.rs)、SSE (sse.rs)、本地工作区存储 (storage.rs)
+│   ├── pmrs-infra-realtime/  基础设施（实时协议）：WebSocket (ws.rs)、MQTT (mqtt.rs)、本地 Mock 服务 (mock.rs)
+│   ├── pmrs-application/     应用层：Collection Runner (runner.rs)、导入导出 (import_export.rs)、性能压测 (perf.rs)
+│   ├── pmrs-ui/              UI 库：主题 (theme.rs)、状态 (state.rs)、侧栏/请求编辑器/响应查看器/实时协议页
+│   ├── pmrs-cli/             命令行入口（bin: pmrs）：clap 16 组子命令 (main.rs)、输出格式化 (output.rs)、集成测试 (tests/integration.rs)
+│   └── pmrs-gui/             桌面窗口入口（bin: pmrs-gui）：eframe 宿主与异步 mpsc 调度 (main.rs)
+├── examples/                 demo collection / environment / openapi.json / sample.curl
+├── scripts/build-macos.sh    macOS 通用二进制构建脚本
+├── docs/                     操作手册、逆向分析、功能矩阵、架构映射、差距核对与修复记录
+├── .github/workflows/        统一发布工作流 (release.yml) 与 Issue 模板
+├── Dockerfile                容器镜像（pmrs CLI）
+├── .editorconfig / .gitattributes / rustfmt.toml   代码风格与换行统一
+├── CONTRIBUTING.md / SECURITY.md / CODE_OF_CONDUCT.md
+└── CHANGELOG.md / LICENSE-MIT / LICENSE-APACHE
 ```
 
-## 本次更新摘要（P0–P3）
+## 验收
 
-- **P0**：`pm.expect` 匹配器大幅补全（`.not / lengthOf / property / a / match / oneOf / closeTo / …`）。
-- **P1**：GUI 全局变量生效；GUI 发送继承集合/文件夹 auth·变量·脚本；新增 Postman 控制台。
-- **P0/P1**：请求「描述」编辑与持久化（`item.description`）。
-- **P3**：方法下拉 16 种；动态变量再补 ~30 个。
-- **GUI 布局修复**：参数 / 路径变量 / 请求体表单 / 授权扩展的「键 / 值」输入框统一各占一半，详见 `docs/14_键值输入框各占一半修复.md`。
-- 详见根目录 `CHANGELOG.md`；macOS 打包含见 `docs/13_macOS打包说明.md` 与 `.github/workflows/build.yml`。
+```bash
+cargo test          # 单元 + 集成（本地起 HTTP 服务器）
+cargo build --release
+```
+
+集成测试 `crates/pmrs-cli/tests/integration.rs` 会启动本地 HTTP 服务器并验证：
+- 单请求发送（200 + 正文）；
+- 集合 Runner 端到端（两个请求、断言全通过）。
+
+「无条件」核验：业务代码中不存在 login/token/paywall/subscription/stripe/license 的强制分支。
+
+## 常见问题（FAQ）
+
+**Q：编译后的文件在哪里？**
+
+- GUI：`dist\pmrs-gui-windows-x64.exe`（`target\release\pmrs-gui.exe` 的副本）
+- CLI：`dist\pmrs-windows-x64.exe`
+- 压缩包：`dist\pmrs-gui-windows-x64.zip`、`dist\pmrs-windows-x64.zip`
+
+**Q：Windows 产物为什么“安装不了”？**
+
+本项目是**免安装的绿色单文件程序**，不是 MSI/EXE 安装包，没有安装向导。直接**双击 `pmrs-gui-windows-x64.exe` 即可运行**，无需安装。如果系统提示“需要管理员权限/找不到安装程序”，那是把它误当成安装包了。若被 SmartScreen 拦截，点“更多信息 → 仍要运行”。
+
+**Q：为什么之前没有图形界面？**
+
+早期 `dist` 里只有命令行 `pmrs`。现在已提供基于 **egui/eframe** 的纯 Rust 桌面程序 `pmrs-gui`（编译为 Windows GUI 子系统，双击即开、无黑色控制台窗口），界面为中文。
+
+**Q：怎么换主题 / 背景？**
+
+顶栏右侧「主题」下拉可选 8 套配色（含深/浅），主内容区带纵向渐变背景；选择会自动记忆。也可用 `PMRS_GUI_THEME=0..7` 启动参数强制指定。列表顺序：0 Postman 浅色、1 Postman 深色、2 午夜蓝、3 石墨灰、4 暖沙、5 森林绿、6 樱粉、7 高对比。
+
+**Q：macOS 版本怎么获得？**
+
+macOS 的 Mach-O 二进制**无法在 Windows 上交叉编译**（需要 macOS SDK + ld64/clang）。在 Mac 真机上运行 `scripts/build-macos.sh` 生成 `pmrs-macos-universal` 与 `pmrs-gui-macos-universal`（arm64+x86_64 通用），或使用仓库内统一发布工作流 `.github/workflows/release.yml` 自动产出。
+
+## 问题反馈（Issues）
+
+遇到问题或有建议？欢迎通过 GitHub Issues 反馈：<https://github.com/shuying-code/postman-rs/issues/new/choose>。提交前请先阅读 **[使用反馈指南](docs/FEEDBACK.md)**。
+
+- **🐞 Bug / 问题反馈**：可复现的功能异常、崩溃、报错
+- **💡 功能建议**：新功能或改进
+- **❓ 使用咨询 / 反馈**：用法、配置与一般性反馈
+
+为便于**复现与修复**，请在报告中尽量提供：版本/构建号、运行方式（GUI / CLI / 容器）、系统与架构、**复现步骤**、预期与实际结果、**日志 / 控制台输出**、以及**最小复现样例**（Collection / 环境 JSON，或一条 cURL 命令）、出现频率与网络环境（代理 / 证书）、截图或录屏等。
+
+> 维护者通常**每周集中处理 / 回复一次** issue（约每周更新）；同一问题请勿重复提交，补充信息请在原 issue 追加评论。
+
+## 更新摘要
+
+- **8-Crate 并行 Workspace（v0.2.0）**：拆分为 `pmrs-domain`、`pmrs-script`、`pmrs-infra-http`、`pmrs-infra-realtime`、`pmrs-application`、`pmrs-ui`、`pmrs-cli`、`pmrs-gui` 8 个独立 Crate，编译并行度更高、DDD 边界更清晰。
+- **统一发布流程**：GitHub Actions 统一为单个 `.github/workflows/release.yml`（`Release Build`），自动递增 `vXX.XX.XX` 标签，并行构建 Windows / macOS universal / Linux x64 产物与 GHCR 镜像并生成 `SHA256SUMS.txt`。
+- **源码逐行中文注释**：核心源码均补充中文注释，方便阅读与二次开发。
+- **P0–P3 功能增强**：`pm.expect` 匹配器大幅补全（`.not / lengthOf / property / a / match / oneOf / closeTo / …`）；GUI 全局变量生效并继承集合/文件夹 auth·变量·脚本；新增 Postman 控制台与请求「描述」持久化；方法下拉扩至 16 种；动态变量再补 ~30 个；键值输入框统一各占一半（详见 [docs/14_键值输入框各占一半修复.md](docs/14_键值输入框各占一半修复.md)）。
+- 详见根目录 [CHANGELOG.md](CHANGELOG.md)；macOS 打包见 [docs/13_macOS打包说明.md](docs/13_macOS打包说明.md) 与 `.github/workflows/release.yml`。
+
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| [docs/用户操作手册.md](docs/用户操作手册.md) | 面向用户的完整操作手册（界面、请求构建、集合与环境、导入导出、运行器、代码生成、快捷键与 FAQ） |
+| [docs/用户操作手册.en.md](docs/用户操作手册.en.md) | English user manual (mirror of the Chinese manual) |
+| [docs/01_Postman_12.34.4_逆向分析总报告.md](docs/01_Postman_12.34.4_逆向分析总报告.md) | 逆向主报告：目标标识、解包链路、技术栈、架构与功能总览 |
+| [docs/02_补充一_功能矩阵与协议实现细节.md](docs/02_补充一_功能矩阵与协议实现细节.md) | 补充一：请求构建、鉴权、Body 类型、变量、脚本、Runner、多协议与主题 |
+| [docs/03_补充二_登录·收费·会员限制与去除方案.md](docs/03_补充二_登录·收费·会员限制与去除方案.md) | 补充二：登录/付费边界分析、去除方案与「无条件」原则 |
+| [docs/04_补充三_Rust复刻架构与API映射.md](docs/04_补充三_Rust复刻架构与API映射.md) | 补充三：Rust 项目结构、概念映射、API 与验收标准 |
+| [docs/05_验收报告.md](docs/05_验收报告.md) | 构建、单元/集成测试、CLI 端到端与 GUI 验收记录 |
+| [docs/06_未复刻功能差距清单_两遍核对.md](docs/06_未复刻功能差距清单_两遍核对.md) | 未复刻功能差距清单（两遍核对） |
+| [docs/07_Postman功能复刻差距_第三轮两遍核对.md](docs/07_Postman功能复刻差距_第三轮两遍核对.md) | 对照 Postman 的功能差距矩阵（第三轮） |
+| [docs/08_界面中文化与请求体补全_2026-10-31.md](docs/08_界面中文化与请求体补全_2026-10-31.md) | 界面中文化与请求体补全记录 |
+| [docs/09_P0-P3十批修复记录.md](docs/09_P0-P3十批修复记录.md) | P0–P3 十批功能补齐记录 |
+| [docs/10_Postman功能复刻差距_第四轮两遍核对.md](docs/10_Postman功能复刻差距_第四轮两遍核对.md) | 对照 Postman 的功能差距矩阵（第四轮） |
+| [docs/11_P0修复记录与验收.md](docs/11_P0修复记录与验收.md) | 第一批 P0 修复记录与验收 |
+| [docs/12_P0-P3第五轮修复记录.md](docs/12_P0-P3第五轮修复记录.md) | 第五轮 P0–P3 修复记录 |
+| [docs/13_macOS打包说明.md](docs/13_macOS打包说明.md) | macOS 打包说明与可行路径 |
+| [docs/14_键值输入框各占一半修复.md](docs/14_键值输入框各占一半修复.md) | 键值输入框布局修复记录 |
+| [docs/FEEDBACK.md](docs/FEEDBACK.md) | 使用反馈指南 |
+| [docs/README.md](docs/README.md) | 项目文档索引 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本变更日志 |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | 贡献指南 |
+| [SECURITY.md](SECURITY.md) | 安全策略 |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | 行为准则 |
 
 ## 许可
 

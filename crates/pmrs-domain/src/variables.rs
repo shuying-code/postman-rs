@@ -1,61 +1,61 @@
-//! Variable scopes and resolution, including Postman-style dynamic variables.
+//! Variable scopes and resolution, including Postman-style dynamic variables.（中文说明）
 use rand::Rng; // 引入依赖
 use regex::Regex; // 引入依赖
 use std::collections::HashMap; // 引入依赖
 use std::sync::OnceLock; // 引入依赖
 
 const MAX_RESOLVE_DEPTH: usize = 16; // 变量
-const MAX_RESOLVE_GROWTH: usize = 1024 * 1024; // 1 MiB
+const MAX_RESOLVE_GROWTH: usize = 1024 * 1024; // 1 MiB（定义常量 MAX_RESOLVE_GROWTH）
 const MAX_RESOLVE_EXPANSIONS: usize = 4096; // 变量
 
-struct ResolveBudget {
+struct ResolveBudget { // 定义结构体 ResolveBudget
     // 结构体 ResolveBudget
     expansions_left: usize, // 字段 expansions_left
     max_output: usize,      // 字段 max_output
     exhausted: bool,        // 字段 exhausted
 } // 块结束
 
-/// Ordered variable scopes from highest to lowest priority.
+/// Ordered variable scopes from highest to lowest priority.（中文说明）
 #[derive(Debug, Clone, Default)] // 语句
-pub struct VarContext {
+pub struct VarContext { // 定义结构体 VarContext
     // 结构体 VarContext
-    /// Each map is a scope; earlier maps win.
+    /// Each map is a scope; earlier maps win.（中文说明：映射）
     pub scopes: Vec<HashMap<String, String>>, // 字段 scopes
 } // 块结束
 
-impl VarContext {
+impl VarContext { // 实现方法或特征
     // 实现
-    pub fn new() -> Self {
+    pub fn new() -> Self { // 定义公开函数 new
         // 函数 new
         VarContext { scopes: Vec::new() } // 语句
     } // 块结束
 
-    /// Push a scope at the lowest priority.
-    pub fn push_low(&mut self, map: HashMap<String, String>) {
+    /// Push a scope at the lowest priority.（中文说明：压入）
+    pub fn push_low(&mut self, map: HashMap<String, String>) { // 定义公开函数 push_low
         // 函数 push_low
         self.scopes.push(map); // 语句
     } // 块结束
 
-    /// Push a scope at the highest priority.
-    pub fn push_high(&mut self, map: HashMap<String, String>) {
+    /// Push a scope at the highest priority.（中文说明：压入）
+    pub fn push_high(&mut self, map: HashMap<String, String>) { // 定义公开函数 push_high
         // 函数 push_high
         self.scopes.insert(0, map); // 语句
     } // 块结束
 
-    pub fn set_local(&mut self, k: &str, v: &str) {
+    pub fn set_local(&mut self, k: &str, v: &str) { // 定义公开函数 set_local
         // 函数 set_local
-        if self.scopes.is_empty() {
+        if self.scopes.is_empty() { // 条件判断
             // 条件分支
             self.scopes.push(HashMap::new()); // 语句
         } // 块结束
         self.scopes[0].insert(k.to_string(), v.to_string()); // 语句
     } // 块结束
 
-    pub fn lookup(&self, key: &str) -> Option<String> {
+    pub fn lookup(&self, key: &str) -> Option<String> { // 定义公开函数 lookup
         // 函数 lookup
-        for scope in &self.scopes {
+        for scope in &self.scopes { // 遍历循环
             // 循环
-            if let Some(v) = scope.get(key) {
+            if let Some(v) = scope.get(key) { // 模式匹配条件分支
                 // 条件分支
                 return Some(v.clone()); // 返回
             } // 块结束
@@ -63,14 +63,14 @@ impl VarContext {
         None // 语句
     } // 块结束
 
-    /// Flatten all scopes into a single map (higher-priority scopes win).
-    /// Used by the script engine so `pm.variables.get(...)` sees resolved values.
-    pub fn merged(&self) -> HashMap<String, String> {
+    /// Flatten all scopes into a single map (higher-priority scopes win).（中文说明：映射）
+    /// Used by the script engine so `pm.variables.get(...)` sees resolved values.（中文说明：供调用）
+    pub fn merged(&self) -> HashMap<String, String> { // 定义公开函数 merged
         // 函数 merged
         let mut m = HashMap::new(); // 变量 m
-        for scope in self.scopes.iter().rev() {
+        for scope in self.scopes.iter().rev() { // 遍历循环
             // 循环
-            for (k, v) in scope {
+            for (k, v) in scope { // 遍历循环
                 // 循环
                 m.insert(k.clone(), v.clone()); // 语句
             } // 块结束
@@ -78,10 +78,10 @@ impl VarContext {
         m // 语句
     } // 块结束
 
-    /// Resolve `{{var}}` occurrences recursively (bounded depth).
-    pub fn resolve(&self, input: &str) -> String {
+    /// Resolve `{{var}}` occurrences recursively (bounded depth).（中文说明：解析）
+    pub fn resolve(&self, input: &str) -> String { // 定义公开函数 resolve
         // 函数 resolve
-        let mut budget = ResolveBudget {
+        let mut budget = ResolveBudget { // 声明可变变量 budget
             // 变量 budget
             expansions_left: MAX_RESOLVE_EXPANSIONS, // 字段 expansions_left
             max_output: input.len().saturating_add(MAX_RESOLVE_GROWTH), // 字段 max_output
@@ -91,67 +91,67 @@ impl VarContext {
     } // 块结束
 } // 块结束
 
-fn variable_regex() -> &'static Regex {
+fn variable_regex() -> &'static Regex { // 定义函数 variable_regex
     // 函数 variable_regex
     static RE: OnceLock<Regex> = OnceLock::new(); // 常量 RE
-    RE.get_or_init(|| Regex::new(r"\{\{\s*([^}]+?)\s*\}\}").expect("static variable regex"))
+    RE.get_or_init(|| Regex::new(r"\{\{\s*([^}]+?)\s*\}\}").expect("static variable regex")) // 执行语句
     // 语句
 } // 块结束
 
-fn resolve_str(
+fn resolve_str( // 定义函数 resolve_str
     // 函数 resolve_str
     input: &str,                // 字段 input
     ctx: &VarContext,           // 字段 ctx
     depth: usize,               // 字段 depth
     max: usize,                 // 字段 max
     budget: &mut ResolveBudget, // 字段 budget
-) -> String {
+) -> String { // 执行语句
     // 语句
-    if depth >= max || budget.exhausted {
+    if depth >= max || budget.exhausted { // 条件判断
         // 条件分支
         return input.to_string(); // 返回
     } // 块结束
     let re = variable_regex(); // 变量 re
-    if !re.is_match(input) {
+    if !re.is_match(input) { // 条件判断
         // 条件分支
         return input.to_string(); // 返回
     } // 块结束
     let mut out = String::with_capacity(input.len()); // 变量 out
     let mut last = 0usize; // 变量 last
-    for caps in re.captures_iter(input) {
+    for caps in re.captures_iter(input) { // 遍历循环
         // 循环
         let Some(whole) = caps.get(0) else { continue }; // 变量 Some
-        if !push_limited(&mut out, &input[last..whole.start()], budget) {
+        if !push_limited(&mut out, &input[last..whole.start()], budget) { // 条件判断
             // 条件分支
             return out; // 返回
         } // 块结束
         let name = caps.get(1).map(|m| m.as_str()).unwrap_or(""); // 变量 name
-        if budget.expansions_left == 0 {
+        if budget.expansions_left == 0 { // 条件判断
             // 条件分支
             budget.exhausted = true; // 语句
             return out; // 返回
         } // 块结束
         budget.expansions_left -= 1; // 语句
-        let replacement = if let Some(dv) = dynamic_value(name) {
+        let replacement = if let Some(dv) = dynamic_value(name) { // 绑定变量 replacement
             // 变量 replacement
             Some(dv) // 语句
-        } else {
+        } else { // 否则分支
             // 语句
             ctx.lookup(name) // 语句
                 .map(|v| resolve_str(&v, ctx, depth + 1, max, budget)) // 语句
         }; // 块结束
-        match replacement {
+        match replacement { // 模式匹配分支
             // 分支匹配
-            Some(value) => {
+            Some(value) => { // 构造有值选项
                 // 匹配分支
-                if !push_limited(&mut out, &value, budget) {
+                if !push_limited(&mut out, &value, budget) { // 条件判断
                     // 条件分支
                     return out; // 返回
                 } // 块结束
             } // 块结束
-            None => {
+            None => { // 匹配分支处理
                 // 匹配分支
-                if !push_limited(&mut out, whole.as_str(), budget) {
+                if !push_limited(&mut out, whole.as_str(), budget) { // 条件判断
                     // 条件分支
                     return out; // 返回
                 } // 块结束
@@ -159,28 +159,28 @@ fn resolve_str(
         } // 块结束
         last = whole.end(); // 语句
     } // 块结束
-    if !budget.exhausted {
+    if !budget.exhausted { // 条件判断
         // 条件分支
         push_limited(&mut out, &input[last..], budget); // 语句
     } // 块结束
     out // 语句
 } // 块结束
 
-fn push_limited(out: &mut String, value: &str, budget: &mut ResolveBudget) -> bool {
+fn push_limited(out: &mut String, value: &str, budget: &mut ResolveBudget) -> bool { // 定义函数 push_limited
     // 函数 push_limited
-    if value.is_empty() {
+    if value.is_empty() { // 条件判断
         // 条件分支
         return true; // 返回
     } // 块结束
     let remaining = budget.max_output.saturating_sub(out.len()); // 变量 remaining
-    if value.len() <= remaining {
+    if value.len() <= remaining { // 条件判断
         // 条件分支
         out.push_str(value); // 语句
         return true; // 返回
     } // 块结束
-    for ch in value.chars() {
+    for ch in value.chars() { // 遍历循环
         // 循环
-        if out.len().saturating_add(ch.len_utf8()) > budget.max_output {
+        if out.len().saturating_add(ch.len_utf8()) > budget.max_output { // 条件判断
             // 条件分支
             break; // 语句
         } // 块结束
@@ -190,103 +190,103 @@ fn push_limited(out: &mut String, value: &str, budget: &mut ResolveBudget) -> bo
     false // 语句
 } // 块结束
 
-/// Postman built-in dynamic variables (`{{$name}}`).
-pub fn dynamic_value(name: &str) -> Option<String> {
+/// Postman built-in dynamic variables (`{{$name}}`).（中文说明）
+pub fn dynamic_value(name: &str) -> Option<String> { // 定义公开函数 dynamic_value
     // 函数 dynamic_value
     let mut rng = rand::thread_rng(); // 变量 rng
-    let first = [
+    let first = [ // 绑定变量 first
         // 变量 first
-        "James",
-        "Mary",
-        "John",
-        "Patricia",
-        "Robert",
-        "Jennifer",
-        "Michael",
-        "Linda",
+        "James", // 执行语句
+        "Mary", // 执行语句
+        "John", // 执行语句
+        "Patricia", // 执行语句
+        "Robert", // 执行语句
+        "Jennifer", // 执行语句
+        "Michael", // 执行语句
+        "Linda", // 执行语句
         "David", // 语句
-        "Elizabeth",
-        "William",
-        "Barbara",
-        "Richard",
-        "Susan",
-        "Joseph",
+        "Elizabeth", // 执行语句
+        "William", // 执行语句
+        "Barbara", // 执行语句
+        "Richard", // 执行语句
+        "Susan", // 执行语句
+        "Joseph", // 执行语句
         "Jessica", // 语句
     ]; // 语句
-    let last = [
+    let last = [ // 绑定变量 last
         // 变量 last
-        "Smith",
-        "Johnson",
-        "Williams",
-        "Brown",
-        "Jones",
-        "Garcia",
-        "Miller",
-        "Davis",
+        "Smith", // 执行语句
+        "Johnson", // 执行语句
+        "Williams", // 执行语句
+        "Brown", // 执行语句
+        "Jones", // 执行语句
+        "Garcia", // 执行语句
+        "Miller", // 执行语句
+        "Davis", // 执行语句
         "Rodriguez", // 语句
-        "Martinez",
-        "Hernandez",
-        "Lopez",
-        "Wilson",
-        "Anderson",
-        "Thomas",
+        "Martinez", // 执行语句
+        "Hernandez", // 执行语句
+        "Lopez", // 执行语句
+        "Wilson", // 执行语句
+        "Anderson", // 执行语句
+        "Thomas", // 执行语句
         "Taylor", // 语句
     ]; // 语句
-    let cities = [
+    let cities = [ // 绑定变量 cities
         // 变量 cities
-        "Beijing",
-        "Shanghai",
-        "Tokyo",
-        "London",
-        "Paris",
-        "Berlin",
-        "Sydney",
-        "Toronto",
+        "Beijing", // 执行语句
+        "Shanghai", // 执行语句
+        "Tokyo", // 执行语句
+        "London", // 执行语句
+        "Paris", // 执行语句
+        "Berlin", // 执行语句
+        "Sydney", // 执行语句
+        "Toronto", // 执行语句
         "New York",  // 语句
         "Singapore", // 语句
     ]; // 语句
-    let countries = [
+    let countries = [ // 绑定变量 countries
         // 变量 countries
-        "China",
-        "Japan",
-        "United States",
-        "Germany",
-        "France",
-        "Australia",
-        "Canada",
+        "China", // 执行语句
+        "Japan", // 执行语句
+        "United States", // 执行语句
+        "Germany", // 执行语句
+        "France", // 执行语句
+        "Australia", // 执行语句
+        "Canada", // 执行语句
         "Singapore", // 语句
-        "Brazil",
+        "Brazil", // 执行语句
         "India", // 语句
     ]; // 语句
-    let colors = [
-        "red", "green", "blue", "yellow", "purple", "orange", "black", "white",
+    let colors = [ // 绑定变量 colors
+        "red", "green", "blue", "yellow", "purple", "orange", "black", "white", // 执行语句
     ]; // 变量 colors
-    let lorem_words = [
+    let lorem_words = [ // 绑定变量 lorem_words
         // 变量 lorem_words
-        "lorem",
-        "ipsum",
-        "dolor",
-        "sit",
-        "amet",
-        "consectetur",
-        "adipiscing",
-        "elit",
+        "lorem", // 执行语句
+        "ipsum", // 执行语句
+        "dolor", // 执行语句
+        "sit", // 执行语句
+        "amet", // 执行语句
+        "consectetur", // 执行语句
+        "adipiscing", // 执行语句
+        "elit", // 执行语句
         "sed", // 语句
-        "eiusmod",
-        "tempor",
-        "incididunt",
-        "ut",
-        "labore",
-        "et",
-        "dolore",
-        "magna",
+        "eiusmod", // 执行语句
+        "tempor", // 执行语句
+        "incididunt", // 执行语句
+        "ut", // 执行语句
+        "labore", // 执行语句
+        "et", // 执行语句
+        "dolore", // 执行语句
+        "magna", // 执行语句
         "aliqua", // 语句
-        "enim",
-        "minim",
-        "veniam",
-        "quis",
-        "nostrud",
-        "exercitation",
+        "enim", // 执行语句
+        "minim", // 执行语句
+        "veniam", // 执行语句
+        "quis", // 执行语句
+        "nostrud", // 执行语句
+        "exercitation", // 执行语句
         "ullamco", // 语句
     ]; // 语句
     let mut pick = |arr: &[&str]| arr[rng.gen_range(0..arr.len())].to_string(); // 变量 pick
@@ -537,11 +537,11 @@ pub fn dynamic_value(name: &str) -> Option<String> {
 } // 块结束
 
 #[cfg(test)] // 语句
-mod tests {
+mod tests { // 声明子模块 tests
     // 模块 tests
     use super::*; // 引入依赖
 
-    fn ctx() -> VarContext {
+    fn ctx() -> VarContext { // 定义函数 ctx
         // 函数 ctx
         let mut c = VarContext::new(); // 变量 c
         let mut globals = HashMap::new(); // 变量 globals
@@ -549,21 +549,21 @@ mod tests {
         let mut env = HashMap::new(); // 变量 env
         env.insert("host".to_string(), "https://env.test".to_string()); // 语句
         env.insert("path".to_string(), "users".to_string()); // 语句
-                                                             // scopes are ordered high -> low; environment must beat globals
+                                                             // scopes are ordered high -> low; environment must beat globals（中文说明）
         c.scopes.push(env); // 语句
         c.scopes.push(globals); // 语句
         c // 语句
     } // 块结束
 
     #[test] // 语句
-    fn resolves_and_prioritizes() {
+    fn resolves_and_prioritizes() { // 定义函数 resolves_and_prioritizes
         // 函数 resolves_and_prioritizes
         let c = ctx(); // 变量 c
         assert_eq!(c.resolve("{{host}}/{{path}}"), "https://env.test/users"); // 语句
     } // 块结束
 
     #[test] // 语句
-    fn recursive_resolution() {
+    fn recursive_resolution() { // 定义函数 recursive_resolution
         // 函数 recursive_resolution
         let mut c = VarContext::new(); // 变量 c
         let mut env = HashMap::new(); // 变量 env
@@ -574,7 +574,7 @@ mod tests {
     } // 块结束
 
     #[test] // 语句
-    fn dynamic_vars() {
+    fn dynamic_vars() { // 定义函数 dynamic_vars
         // 函数 dynamic_vars
         assert!(dynamic_value("$randomInt").unwrap().parse::<i32>().is_ok()); // 语句
         assert_eq!(dynamic_value("$randomBoolean").unwrap().len() >= 4, true); // 语句
@@ -582,20 +582,20 @@ mod tests {
     } // 块结束
 
     #[test] // 语句
-    fn leaves_unknown_intact() {
+    fn leaves_unknown_intact() { // 定义函数 leaves_unknown_intact
         // 函数 leaves_unknown_intact
         let c = ctx(); // 变量 c
         assert_eq!(c.resolve("{{missing}}"), "{{missing}}"); // 语句
     } // 块结束
 
     #[test] // 语句
-    fn lorem_and_image_dynamic_vars() {
+    fn lorem_and_image_dynamic_vars() { // 定义函数 lorem_and_image_dynamic_vars
         // 函数 lorem_and_image_dynamic_vars
-        assert!(dynamic_value("$randomLoremSentence")
-            .unwrap()
+        assert!(dynamic_value("$randomLoremSentence") // 断言校验结果
+            .unwrap() // 提取结果值
             .ends_with('.')); // 语句
-        assert!(dynamic_value("$randomImageUrl")
-            .unwrap()
+        assert!(dynamic_value("$randomImageUrl") // 断言校验结果
+            .unwrap() // 提取结果值
             .starts_with("https://")); // 语句
         assert_eq!(dynamic_value("$randomCreditCardNumber").unwrap().len(), 16); // 语句
         assert!(dynamic_value("$randomLoremSlug").unwrap().contains('-')); // 语句

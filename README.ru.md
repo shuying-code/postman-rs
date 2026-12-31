@@ -2,66 +2,65 @@
 
 # postman-rs (`pmrs`)
 
-**Локальный API-клиент в стиле Postman без аккаунта, без оплаты и без ограничений членства**, написанный на Rust. Он воспроизводит самые востребованные **локальные** возможности Postman, использует совместимый формат **Postman Collection v2.1** и поставляется как кроссплатформенный единый бинарник (Windows / macOS / Linux).
+**Локальный API-клиент без аккаунтов, оплаты и ограничений подписки** в стиле Postman на Rust. Совместим с **Postman Collection v2.1**, кроссплатформенный (Windows / macOS / Linux).
 
 <p>
+  <img alt="Release Build" src="https://github.com/shuying-code/postman-rs/actions/workflows/release.yml/badge.svg">
   <img alt="Rust" src="https://img.shields.io/badge/rust-1.80%2B-orange">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue">
   <img alt="License" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green">
   <img alt="Postman format" src="https://img.shields.io/badge/format-Postman%20v2.1-ff6c37">
+  <img alt="Release" src="https://img.shields.io/github/v/release/shuying-code/postman-rs?display_name=tag">
 </p>
 
-> Проект не подключается к облаку Postman; нет логина, подписки, пробного периода, Stripe и телеметрии. **Все функции безусловно доступны каждому.**
+> Не подключается к облаку Postman: без входа, подписок, триала, Stripe и телеметрии.
 
 ---
 
-## Почему «без ограничений»
+## Почему postman-rs (почему «без ограничений»)
 
-Платные/логин-ограничения Postman относятся в основном к **облачным** функциям (синхронизация, команды, облачные Mock/Monitor, Vault, Governance, AI и т. д.). Этот инструмент реализует только **независимые от облака локальные** возможности, поэтому не требует аккаунта, оплаты и квот. По замыслу ограничения на логин/подписку/членство удалены — все локальные функции доступны безусловно.
+Платные ограничения Postman относятся к **облачным функциям**. Этот инструмент реализует только **локальные** возможности без аккаунта и квот.
+
+- **Два бинарника**: `pmrs` (CLI) и `pmrs-gui` (чистый Rust `egui/eframe` без WebView).
+- **8-Crate параллельный Workspace**: архитектура DDD из 4 слоёв.
 
 ---
 
 ## Возможности
 
-- Любой HTTP-метод; Header / Query / Body (raw / json / urlencoded / form-data / file / graphql)
-- Переменные `{{name}}`; области `cli vars > iteration data > environment > collection > globals`; динамические переменные (`$randomInt`, `$guid`, `$timestamp`, `$isoTimestamp`, ...)
-- Аутентификация: Bearer / Basic / API Key (header или query)
-- Дерево коллекций / папок / запросов; переменные коллекции
-- Окружения / глобальные переменные; история
-- Collection Runner: несколько итераций, данные CSV/JSON, задержка, статистика проверок, код выхода для CI
-- Генерация кода: curl / http / rust(reqwest) / python(requests) / js(fetch) / go / nodejs(axios) / java(okhttp) / csharp / php / ruby / powershell / swift
-- Импорт: Postman v2.1/v2.0/v1, OpenAPI 3 / Swagger 2 (JSON), cURL, HAR
-- Экспорт: Postman Collection v2.1 / Environment
-- Проверки: декларативные (status / json_path / header / max_time_ms / regex и др.) + разбор распространённых `pm.test(...)`
-- Протоколы: WebSocket (`pmrs ws`), SSE, MQTT, GraphQL, локальный Mock (`pmrs mock`), нагрузочное тестирование (`pmrs perf`)
-- Сеть: прокси (`PMRS_PROXY`), CA-бандл, клиентский сертификат, пропуск проверки (`PMRS_INSECURE=1`), таймауты, редиректы, постоянный cookie jar
-- OAuth2: client_credentials / password / refresh_token / accessToken
+Все HTTP-методы, переменные `{{name}}` и динамические переменные, Bearer/Basic/API Key/OAuth2, коллекции/окружения/глобальные/история, Collection Runner, генерация кода для 13 языков, импорт (Postman/OpenAPI/cURL/HAR), экспорт v2.1, декларативные проверки + `pm.test`, WebSocket/SSE/MQTT/GraphQL/Mock/perf, прокси, mTLS, Cookie jar.
+
+## Стек технологий и архитектура
+
+`reqwest 0.12` (`rustls`), `tungstenite 0.29`, `clap 4`, `egui/eframe 0.29`, `serde` / `serde_json` / `serde_yaml` / `csv` / `regex`, Rust `edition = "2021"`, thin-LTO.
+
+```text
+pmrs-cli (pmrs) / pmrs-gui (pmrs-gui) → pmrs-ui → pmrs-application
+  → pmrs-script / pmrs-infra-http / pmrs-infra-realtime → pmrs-domain
+```
 
 ## GUI (pmrs-gui)
 
-Настольное приложение на **egui/eframe** (чистый Rust, единый exe, без WebView). Китайский интерфейс с автозагрузкой CJK-шрифтов; слева коллекции / выпадающий список окружений / история, справа многозакладочный конструктор запросов (метод / URL / заголовки / тело / ответ); полноценный редактор тела (form-data / urlencoded / raw / binary / GraphQL); сохранение в коллекцию; экспорт v2.1; редактор окружений; инструменты (импорт / runner / генерация кода); панель ответа; консоль Postman; описание запроса; **8 тем**; единая дизайн-система.
+Настольное приложение на `egui/eframe` (вкладки, редактор тела запроса, консоль, **8 тем**).
+
+## Поддерживаемые платформы
+
+| Платформа | Статус | Примечание |
+|---|---|---|
+| Windows x64 | ✅ проверено | `pmrs-windows-x64.zip`, `pmrs-gui-windows-x64.zip` |
+| macOS (universal) | ✅ сборка CI | `release.yml` (или `scripts/build-macos.sh`) |
+| Linux x64 | ✅ сборка CI | `release.yml` (CLI + GUI) |
 
 ## Сборка
 
 ```bash
 cargo build --release
-# target/release/pmrs(.exe)      — CLI
-# target/release/pmrs-gui(.exe)  — GUI
 ```
-
-Кроссплатформенность: Rust + reqwest(rustls), без OpenSSL; собирается на Windows / macOS / Linux.
 
 ## Готовые / кроссплатформенные артефакты
 
-| Платформа | Артефакт |
-|---|---|
-| Windows x64 | `pmrs-windows-x64.exe`, `pmrs-gui-windows-x64.exe` |
-| macOS (universal: arm64 + x86_64) | `pmrs-macos-universal`, `pmrs-gui-macos-universal` (собирается на macOS) |
-| Linux x64 | `pmrs-linux-x64`, `pmrs-gui-linux-x64` |
-
-Автоматически собирается `.github/workflows/build.yml` на `windows-latest` / `macos-latest` / `ubuntu-latest`.
-
-### Образ контейнера (GHCR)
+- **Releases**: <https://github.com/shuying-code/postman-rs/releases>
+- **Единый workflow**: `.github/workflows/release.yml` (`Release Build`) — автоинкремент `vXX.XX.XX`, сборка для 3 платформ, `SHA256SUMS.txt` и GHCR-образ CLI.
 
 ```bash
 docker pull ghcr.io/shuying-code/postman-rs:latest
@@ -71,50 +70,59 @@ docker run --rm ghcr.io/shuying-code/postman-rs:latest send "https://httpbin.org
 ## Использование
 
 ```bash
-pmrs send "https://httpbin.org/get" -m GET -H "Accept: application/json"
-pmrs collection new "My API"; pmrs collection list
-pmrs env new "dev"; pmrs env set <env.json> baseUrl https://api.test
-pmrs import examples/openapi.json --format openapi
+pmrs send "https://httpbin.org/get" -m GET
 pmrs run examples/demo_collection.json -e examples/demo_environment.json -i 3
 pmrs codegen --collection examples/demo_collection.json --item "Get Hello" --lang rust
-pmrs history list
 ```
 
-## Рабочая область (локально)
+## Конфигурация
 
-По умолчанию `~/.postman-rs` (переопределяется через `PMRS_HOME`): `collections/*.json`, `environments/*.json`, `history.jsonl`. Обычные файлы, удобно для git, без базы данных и облака.
+| Переменная | Описание |
+|---|---|
+| `PMRS_HOME` | Рабочая область (по умолчанию `~/.postman-rs`) |
+| `PMRS_PROXY` / `PMRS_CA_BUNDLE` / `PMRS_CLIENT_CERT` / `PMRS_CLIENT_KEY` / `PMRS_INSECURE` | Прокси и TLS/mTLS |
+| `PMRS_CONNECT_TIMEOUT` / `PMRS_MAX_REDIRECTS` / `PMRS_MAX_RESPONSE_MB` | Таймаут, редиректы, макс. размер ответа (16 МиБ) |
+| `PMRS_GUI_THEME` / `PMRS_GUI_SIDEBAR` | Тема GUI (`0..7`) и вкладка сайдбара (`0..5`) |
+
+## Рабочая область и данные
+
+По умолчанию `~/.postman-rs` (`collections/`, `environments/`, `exports/`, `cookies.json`, `gui_theme.txt`, `history.jsonl`).
+
+## API / CLI
+
+16 подкоманд: `send`, `request`, `run`, `import`, `export`, `codegen`, `collection`, `env`, `globals`, `history`, `ws`, `sse`, `mqtt`, `graphql`, `mock`, `perf`.
+
+## Структура проекта
+
+**8-Crate параллельный Cargo Workspace**: `crates/pmrs-domain`, `pmrs-script`, `pmrs-infra-http`, `pmrs-infra-realtime`, `pmrs-application`, `pmrs-ui`, `pmrs-cli`, `pmrs-gui` (+ `examples/`, `scripts/`, `docs/`, `.github/workflows/release.yml`, `Dockerfile`).
 
 ## Проверка
 
-```bash
-cargo test          # юнит + интеграция (запускает локальный HTTP-сервер)
-cargo build --release
-```
+`cargo test` (`crates/pmrs-cli/tests/integration.rs`), `cargo build --release`.
 
-В бизнес-коде нет принудительных ветвей login/token/paywall/subscription/stripe/license.
+## FAQ
 
-## Частые вопросы (FAQ)
-
-**Вопрос: Где находятся собранные файлы?** GUI: `dist/pmrs-gui-windows-x64.exe`; CLI: `dist/pmrs-windows-x64.exe`; архивы в `dist/`.
-
-**Вопрос: Почему на Windows «не устанавливается»?** Это портативная программа одним файлом, а не установщик MSI/EXE — просто дважды щёлкните `pmrs-gui-windows-x64.exe`. Если SmartScreen блокирует, выберите «Подробнее → Выполнить».
-
-**Вопрос: Как сменить тему?** Через выпадающий список «Theme» справа сверху (8 пресетов, запоминается) или `PMRS_THEME=0..7`.
-
-**Вопрос: Как получить сборку для macOS?** Mach-O нельзя кросс-компилировать на Windows; соберите на Mac через `scripts/build-macos.sh` или в CI.
+**Q: Почему нельзя «установить» на Windows?** Это портативный однофайловый запуск — просто откройте `pmrs-gui-windows-x64.exe`. **Q: Как сменить тему?** Выпадающий список в шапке или `PMRS_GUI_THEME=0..7`.
 
 ## Обратная связь (Issues)
 
-Используйте GitHub Issues: <https://github.com/shuying-code/postman-rs/issues/new/choose>. Перед отправкой прочитайте **[руководство по обратной связи](docs/FEEDBACK.md)**. Сопровождающие обычно обрабатывают issues раз в неделю.
+<https://github.com/shuying-code/postman-rs/issues/new/choose> (см. **[руководство](docs/FEEDBACK.md)**). Разбор **раз в неделю**.
 
-## Справочник CLI
+## Сводка обновлений
 
-16 подкоманд: `send`, `request`, `run`, `import`, `export`, `codegen`, `collection`, `env`, `globals`, `history`, `ws`, `sse`, `mqtt`, `graphql`, `mock`, `perf`. Подробнее — `pmrs --help`.
+- **8-Crate Workspace (v0.2.0)**, единый **`.github/workflows/release.yml`**, китайские построчные комментарии, улучшения P0–P3. См. [CHANGELOG.md](CHANGELOG.md).
 
-## Переменные окружения
+## Документация
 
-`PMRS_HOME`, `PMRS_PROXY`, `PMRS_CA_BUNDLE`, `PMRS_CLIENT_CERT` / `PMRS_CLIENT_KEY`, `PMRS_INSECURE`, `PMRS_CONNECT_TIMEOUT`, `PMRS_MAX_REDIRECTS`, `PMRS_THEME`, `PMRS_GUI_SIDEBAR`.
+| Файл | Описание |
+|---|---|
+| [docs/用户操作手册.en.md](docs/用户操作手册.en.md) | Руководство (EN) |
+| [docs/用户操作手册.md](docs/用户操作手册.md) | Руководство (ZH) |
+| [docs/13_macOS打包说明.md](docs/13_macOS打包说明.md) | Сборка macOS |
+| [docs/FEEDBACK.md](docs/FEEDBACK.md) | Обратная связь |
+| [docs/README.md](docs/README.md) | Индекс документации |
+| [CHANGELOG.md](CHANGELOG.md) | Журнал изменений |
 
 ## Лицензия
 
-MIT OR Apache-2.0. Это независимая реализация; она не содержит товарных знаков Postman и обеспечивает только совместимость форматов.
+MIT OR Apache-2.0. Независимая реализация без товарных знаков Postman.

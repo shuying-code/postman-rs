@@ -2,66 +2,65 @@
 
 # postman-rs (`pmrs`)
 
-Un cliente API estilo Postman **local, sin cuenta, sin pago y sin restricciones de membresía**, escrito en Rust. Reproduce las capacidades **locales** más usadas de Postman, usa el formato compatible **Postman Collection v2.1** y es un único binario multiplataforma (Windows / macOS / Linux).
+Cliente API estilo Postman **local, sin cuenta, gratuito y sin límites de suscripción**, escrito en Rust. Compatible con **Postman Collection v2.1**, binario único multiplataforma (Windows / macOS / Linux).
 
 <p>
+  <img alt="Release Build" src="https://github.com/shuying-code/postman-rs/actions/workflows/release.yml/badge.svg">
   <img alt="Rust" src="https://img.shields.io/badge/rust-1.80%2B-orange">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue">
   <img alt="License" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green">
   <img alt="Postman format" src="https://img.shields.io/badge/format-Postman%20v2.1-ff6c37">
+  <img alt="Release" src="https://img.shields.io/github/v/release/shuying-code/postman-rs?display_name=tag">
 </p>
 
-> Este proyecto nunca se conecta a la nube de Postman; sin inicio de sesión, suscripción, prueba, Stripe ni telemetría. **Todas las funciones están disponibles incondicionalmente para todos.**
+> Nunca se conecta a la nube de Postman: sin inicio de sesión, suscripción, prueba, Stripe ni telemetría.
 
 ---
 
-## Por qué «sin límites»
+## Por qué postman-rs (por qué «sin límites»)
 
-Las restricciones de pago/inicio de sesión de Postman afectan sobre todo a funciones **en la nube** (sincronización, equipos, Mock/Monitor en la nube, Vault, Governance, AI, etc.). Esta herramienta implementa solo capacidades **locales independientes de la nube**, por lo que no requiere cuenta, pago ni cuota. Por diseño se eliminan los límites de inicio de sesión/suscripción/membresía; todas las funciones locales están disponibles sin condiciones.
+Las restricciones de pago de Postman afectan principalmente a las funciones **en la nube**. Esta herramienta implementa únicamente capacidades **locales**, sin cuenta ni cuotas.
+
+- **Binarios únicos**: `pmrs` (CLI) y `pmrs-gui` (Rust puro `egui/eframe` sin WebView).
+- **Workspace paralelo de 8 crates**: arquitectura DDD de 4 capas.
 
 ---
 
 ## Funciones
 
-- Cualquier método HTTP; Header / Query / Body (raw / json / urlencoded / form-data / file / graphql)
-- Variables `{{name}}`; ámbitos `cli vars > iteration data > environment > collection > globals`; variables dinámicas (`$randomInt`, `$guid`, `$timestamp`, `$isoTimestamp`, ...)
-- Autenticación: Bearer / Basic / API Key (header o query)
-- Árbol de colecciones / carpetas / solicitudes; variables de colección
-- Entornos / variables globales; historial
-- Collection Runner: múltiples iteraciones, datos CSV/JSON, retardo, estadísticas de aserciones, código de salida para CI
-- Generación de código: curl / http / rust(reqwest) / python(requests) / js(fetch) / go / nodejs(axios) / java(okhttp) / csharp / php / ruby / powershell / swift
-- Importar: Postman v2.1/v2.0/v1, OpenAPI 3 / Swagger 2 (JSON), cURL, HAR
-- Exportar: Postman Collection v2.1 / Environment
-- Aserciones: declarativas (status / json_path / header / max_time_ms / regex...) + análisis de `pm.test(...)` comunes
-- Protocolos: WebSocket (`pmrs ws`), SSE, MQTT, GraphQL, Mock local (`pmrs mock`), rendimiento (`pmrs perf`)
-- Red: proxy (`PMRS_PROXY`), bundle de CA, certificado de cliente, omitir validación (`PMRS_INSECURE=1`), tiempos de espera, redirecciones, cookie jar persistente
-- OAuth2: client_credentials / password / refresh_token / accessToken
+Todos los métodos HTTP, variables `{{name}}` y dinámicas, Bearer/Basic/API Key/OAuth2, colecciones/entornos/globales/historial, Collection Runner, generación de código en 13 lenguajes, importación (Postman/OpenAPI/cURL/HAR), exportación v2.1, aserciones declarativas + `pm.test`, WebSocket/SSE/MQTT/GraphQL/Mock/perf, proxy, mTLS y Cookie jar.
+
+## Stack técnico y arquitectura
+
+`reqwest 0.12` (`rustls`), `tungstenite 0.29`, `clap 4`, `egui/eframe 0.29`, `serde` / `serde_json` / `serde_yaml` / `csv` / `regex`, Rust `edition = "2021"`, thin-LTO.
+
+```text
+pmrs-cli (pmrs) / pmrs-gui (pmrs-gui) → pmrs-ui → pmrs-application
+  → pmrs-script / pmrs-infra-http / pmrs-infra-realtime → pmrs-domain
+```
 
 ## GUI (pmrs-gui)
 
-Aplicación de escritorio con **egui/eframe** (Rust puro, un solo exe, sin WebView). Interfaz en chino con carga automática de fuentes CJK; a la izquierda colecciones / selector de entorno / historial, a la derecha constructor de solicitudes con pestañas (método / URL / cabeceras / cuerpo / respuesta); editor de cuerpo completo (form-data / urlencoded / raw / binary / GraphQL); guardar en colección; exportar v2.1; editor de entornos; herramientas (importar / runner / generación de código); panel de respuesta; consola Postman; descripción de la solicitud; **8 temas**; sistema de diseño unificado.
+Aplicación de escritorio con `egui/eframe` (multipestaña, editor completo de Body, consola y **8 temas**).
+
+## Plataformas compatibles
+
+| Plataforma | Estado | Notas |
+|---|---|---|
+| Windows x64 | ✅ verificado | `pmrs-windows-x64.zip`, `pmrs-gui-windows-x64.zip` |
+| macOS (universal) | ✅ CI | `release.yml` (o `scripts/build-macos.sh`) |
+| Linux x64 | ✅ CI | `release.yml` (CLI + GUI) |
 
 ## Compilación
 
 ```bash
 cargo build --release
-# target/release/pmrs(.exe)      — CLI
-# target/release/pmrs-gui(.exe)  — GUI
 ```
-
-Multiplataforma: Rust + reqwest(rustls), sin dependencia de OpenSSL; compila en Windows / macOS / Linux.
 
 ## Artefactos precompilados / multiplataforma
 
-| Plataforma | Artefacto |
-|---|---|
-| Windows x64 | `pmrs-windows-x64.exe`, `pmrs-gui-windows-x64.exe` |
-| macOS (universal: arm64 + x86_64) | `pmrs-macos-universal`, `pmrs-gui-macos-universal` (se compila en macOS) |
-| Linux x64 | `pmrs-linux-x64`, `pmrs-gui-linux-x64` |
-
-Compilado automáticamente por `.github/workflows/build.yml` en `windows-latest` / `macos-latest` / `ubuntu-latest`.
-
-### Imagen de contenedor (GHCR)
+- **Releases**: <https://github.com/shuying-code/postman-rs/releases>
+- **Workflow unificado**: `.github/workflows/release.yml` (`Release Build`) con tags `vXX.XX.XX` automáticos, 3 plataformas, `SHA256SUMS.txt` e imagen CLI en GHCR.
 
 ```bash
 docker pull ghcr.io/shuying-code/postman-rs:latest
@@ -71,50 +70,59 @@ docker run --rm ghcr.io/shuying-code/postman-rs:latest send "https://httpbin.org
 ## Uso
 
 ```bash
-pmrs send "https://httpbin.org/get" -m GET -H "Accept: application/json"
-pmrs collection new "My API"; pmrs collection list
-pmrs env new "dev"; pmrs env set <env.json> baseUrl https://api.test
-pmrs import examples/openapi.json --format openapi
+pmrs send "https://httpbin.org/get" -m GET
 pmrs run examples/demo_collection.json -e examples/demo_environment.json -i 3
 pmrs codegen --collection examples/demo_collection.json --item "Get Hello" --lang rust
-pmrs history list
 ```
 
-## Espacio de trabajo (local)
+## Configuración
 
-Por defecto `~/.postman-rs` (se cambia con `PMRS_HOME`): `collections/*.json`, `environments/*.json`, `history.jsonl`. Archivos simples, aptos para git, sin base de datos ni nube.
+| Variable | Descripción |
+|---|---|
+| `PMRS_HOME` | Espacio de trabajo (por defecto `~/.postman-rs`) |
+| `PMRS_PROXY` / `PMRS_CA_BUNDLE` / `PMRS_CLIENT_CERT` / `PMRS_CLIENT_KEY` / `PMRS_INSECURE` | Proxy y TLS/mTLS |
+| `PMRS_CONNECT_TIMEOUT` / `PMRS_MAX_REDIRECTS` / `PMRS_MAX_RESPONSE_MB` | Timeouts, redirecciones y tamaño máximo de respuesta (16 MiB) |
+| `PMRS_GUI_THEME` / `PMRS_GUI_SIDEBAR` | Tema GUI (`0..7`) y pestaña lateral inicial (`0..5`) |
+
+## Espacio de trabajo y datos
+
+Por defecto `~/.postman-rs` (`collections/`, `environments/`, `exports/`, `cookies.json`, `gui_theme.txt`, `history.jsonl`).
+
+## API / CLI
+
+16 subcomandos: `send`, `request`, `run`, `import`, `export`, `codegen`, `collection`, `env`, `globals`, `history`, `ws`, `sse`, `mqtt`, `graphql`, `mock`, `perf`.
+
+## Estructura del proyecto
+
+**Cargo Workspace paralelo de 8 crates**: `crates/pmrs-domain`, `pmrs-script`, `pmrs-infra-http`, `pmrs-infra-realtime`, `pmrs-application`, `pmrs-ui`, `pmrs-cli`, `pmrs-gui` (`examples/`, `scripts/`, `docs/`, `.github/workflows/release.yml`, `Dockerfile`).
 
 ## Verificación
 
-```bash
-cargo test          # unidad + integración (levanta un servidor HTTP local)
-cargo build --release
-```
-
-El código de negocio no contiene ramas forzadas de login/token/paywall/subscription/stripe/license.
+`cargo test` (`crates/pmrs-cli/tests/integration.rs`), `cargo build --release`.
 
 ## Preguntas frecuentes (FAQ)
 
-**P: ¿Dónde están los archivos compilados?** GUI: `dist/pmrs-gui-windows-x64.exe`; CLI: `dist/pmrs-windows-x64.exe`; los zip en `dist/`.
-
-**P: ¿Por qué "no se instala" en Windows?** Es un programa portátil de un solo archivo, no un instalador MSI/EXE — solo haz doble clic en `pmrs-gui-windows-x64.exe`. Si SmartScreen lo bloquea, elige "Más información → Ejecutar de todos modos".
-
-**P: ¿Cómo cambio el tema?** Con el desplegable "Theme" arriba a la derecha (8 preajustes, se recuerda) o `PMRS_THEME=0..7`.
-
-**P: ¿Cómo obtengo la versión de macOS?** Los binarios Mach-O no se pueden compilar de forma cruzada en Windows; compila en un Mac con `scripts/build-macos.sh` o vía CI.
+**¿Por qué no se «instala» en Windows?** Es un ejecutable portátil de un solo archivo: haz doble clic en `pmrs-gui-windows-x64.exe`. **¿Cómo cambiar el tema?** Selector en la barra superior o `PMRS_GUI_THEME=0..7`.
 
 ## Comentarios (Issues)
 
-Usa GitHub Issues: <https://github.com/shuying-code/postman-rs/issues/new/choose>. Lee la **[guía de comentarios](docs/FEEDBACK.md)** antes de enviar. Los mantenedores suelen atender los issues una vez por semana.
+<https://github.com/shuying-code/postman-rs/issues/new/choose> (**[guía](docs/FEEDBACK.md)**). Revisión **semanal**.
 
-## Referencia de CLI
+## Resumen de cambios
 
-16 subcomandos: `send`, `request`, `run`, `import`, `export`, `codegen`, `collection`, `env`, `globals`, `history`, `ws`, `sse`, `mqtt`, `graphql`, `mock`, `perf`. Ver `pmrs --help`.
+- **Workspace de 8 crates (v0.2.0)**, **`.github/workflows/release.yml`** unificado, comentarios en chino línea a línea y mejoras P0–P3. Ver [CHANGELOG.md](CHANGELOG.md).
 
-## Variables de entorno
+## Documentación
 
-`PMRS_HOME`, `PMRS_PROXY`, `PMRS_CA_BUNDLE`, `PMRS_CLIENT_CERT` / `PMRS_CLIENT_KEY`, `PMRS_INSECURE`, `PMRS_CONNECT_TIMEOUT`, `PMRS_MAX_REDIRECTS`, `PMRS_THEME`, `PMRS_GUI_SIDEBAR`.
+| Archivo | Descripción |
+|---|---|
+| [docs/用户操作手册.en.md](docs/用户操作手册.en.md) | Manual (EN) |
+| [docs/用户操作手册.md](docs/用户操作手册.md) | Manual (ZH) |
+| [docs/13_macOS打包说明.md](docs/13_macOS打包说明.md) | Empaquetado macOS |
+| [docs/FEEDBACK.md](docs/FEEDBACK.md) | Guía de comentarios |
+| [docs/README.md](docs/README.md) | Índice de documentación |
+| [CHANGELOG.md](CHANGELOG.md) | Registro de cambios |
 
 ## Licencia
 
-MIT OR Apache-2.0. Esta es una implementación independiente; no incluye activos de marca de Postman y solo ofrece interoperabilidad de formato.
+MIT OR Apache-2.0. Implementación independiente sin activos de marca de Postman.

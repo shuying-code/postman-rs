@@ -1,25 +1,25 @@
-//! Theme system, palette helpers, typography, and reusable egui visual primitives.
-use egui::{Color32, RichText, Rounding, Stroke};
-use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering};
+//! Theme system, palette helpers, typography, and reusable egui visual primitives.（中文说明）
+use egui::{Color32, RichText, Rounding, Stroke}; // 引入模块 egui::
+use std::path::Path; // 引入模块 std::path::Path
+use std::sync::atomic::{AtomicUsize, Ordering}; // 引入模块 std::sync::atomic::
 
-pub fn current_theme_idx() -> usize {
-    THEME.load(Ordering::Relaxed)
-}
+pub fn current_theme_idx() -> usize { // 定义公开函数 current_theme_idx
+    THEME.load(Ordering::Relaxed) // 执行语句
+} // 结束代码块
 
-pub fn set_theme_idx(idx: usize) {
-    THEME.store(idx, Ordering::Relaxed);
-}
+pub fn set_theme_idx(idx: usize) { // 定义公开函数 set_theme_idx
+    THEME.store(idx, Ordering::Relaxed); // 执行语句
+} // 结束代码块
 
-pub fn set_follow_system(v: bool) {
-    FOLLOW_SYSTEM.store(v, Ordering::Relaxed);
-}
+pub fn set_follow_system(v: bool) { // 定义公开函数 set_follow_system
+    FOLLOW_SYSTEM.store(v, Ordering::Relaxed); // 执行语句
+} // 结束代码块
 
-pub fn set_accent_override(v: u32) {
-    ACCENT_OVERRIDE.store(v, Ordering::Relaxed);
-}
+pub fn set_accent_override(v: u32) { // 定义公开函数 set_accent_override
+    ACCENT_OVERRIDE.store(v, Ordering::Relaxed); // 执行语句
+} // 结束代码块
 
-pub(crate) struct Theme {
+pub(crate) struct Theme { // 定义结构体 Theme
     // 结构体 Theme
     pub(crate) name: &'static str, // 字段 name
     dark: bool,         // 字段 dark
@@ -31,9 +31,9 @@ pub(crate) struct Theme {
     text2: [u8; 3],     // 次文字
     accent: [u8; 3],    // 品牌/强调色
 } // 块结束
-pub(crate) static THEMES: [Theme; 8] = [
+pub(crate) static THEMES: [Theme; 8] = [ // 定义静态变量 THEMES
     // 常量 THEMES
-    Theme {
+    Theme { // 构造或分支 Theme
         // 语句
         name: "Postman 浅色",    // 字段 name
         dark: false,             // 字段 dark
@@ -45,7 +45,7 @@ pub(crate) static THEMES: [Theme; 8] = [
         text2: [110, 116, 123],  // 字段 text2
         accent: [255, 108, 55],  // 字段 accent
     }, // 块结束
-    Theme {
+    Theme { // 构造或分支 Theme
         // 语句
         name: "Postman 深色",   // 字段 name
         dark: true,             // 字段 dark
@@ -57,7 +57,7 @@ pub(crate) static THEMES: [Theme; 8] = [
         text2: [150, 156, 166], // 字段 text2
         accent: [255, 108, 55], // 字段 accent
     }, // 块结束
-    Theme {
+    Theme { // 构造或分支 Theme
         // 语句
         name: "午夜蓝",         // 字段 name
         dark: true,             // 字段 dark
@@ -69,7 +69,7 @@ pub(crate) static THEMES: [Theme; 8] = [
         text2: [148, 163, 184], // 字段 text2
         accent: [59, 130, 246], // 字段 accent
     }, // 块结束
-    Theme {
+    Theme { // 构造或分支 Theme
         // 语句
         name: "石墨灰",         // 字段 name
         dark: true,             // 字段 dark
@@ -81,7 +81,7 @@ pub(crate) static THEMES: [Theme; 8] = [
         text2: [161, 161, 170], // 字段 text2
         accent: [245, 158, 11], // 字段 accent
     }, // 块结束
-    Theme {
+    Theme { // 构造或分支 Theme
         // 语句
         name: "暖沙（浅）",      // 字段 name
         dark: false,             // 字段 dark
@@ -93,7 +93,7 @@ pub(crate) static THEMES: [Theme; 8] = [
         text2: [133, 127, 107],  // 字段 text2
         accent: [203, 75, 22],   // 字段 accent
     }, // 块结束
-    Theme {
+    Theme { // 构造或分支 Theme
         // 语句
         name: "森林绿",         // 字段 name
         dark: true,             // 字段 dark
@@ -105,7 +105,7 @@ pub(crate) static THEMES: [Theme; 8] = [
         text2: [147, 179, 166], // 字段 text2
         accent: [34, 197, 94],  // 字段 accent
     }, // 块结束
-    Theme {
+    Theme { // 构造或分支 Theme
         // 语句
         name: "樱粉（浅）",      // 字段 name
         dark: false,             // 字段 dark
@@ -117,7 +117,7 @@ pub(crate) static THEMES: [Theme; 8] = [
         text2: [138, 107, 116],  // 字段 text2
         accent: [244, 63, 94],   // 字段 accent
     }, // 块结束
-    Theme {
+    Theme { // 构造或分支 Theme
         // 语句
         name: "高对比",         // 字段 name
         dark: true,             // 字段 dark
@@ -135,99 +135,99 @@ pub(crate) static THEME: AtomicUsize = AtomicUsize::new(0); // 常量 THEME
 pub(crate) static FOLLOW_SYSTEM: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false); // 常量 FOLLOW_SYSTEM
 /// 自定义强调色覆盖。0 表示不覆盖；否则低 24 位为 RGB。
 pub(crate) static ACCENT_OVERRIDE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0); // 常量 ACCENT_OVERRIDE
-pub(crate) fn theme() -> &'static Theme {
+pub(crate) fn theme() -> &'static Theme { // 定义公开函数 theme
     // 函数 theme
     &THEMES[THEME.load(Ordering::Relaxed).min(THEMES.len() - 1)] // 语句
 } // 块结束
-pub(crate) fn rgb(a: [u8; 3]) -> Color32 {
+pub(crate) fn rgb(a: [u8; 3]) -> Color32 { // 定义公开函数 rgb
     // 函数 rgb
     Color32::from_rgb(a[0], a[1], a[2]) // 调用 from_rgb
 } // 块结束
-pub(crate) fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
+pub(crate) fn mix(a: Color32, b: Color32, t: f32) -> Color32 { // 定义公开函数 mix
     // 函数 mix
     let t = t.clamp(0.0, 1.0); // 变量 t
     let f = |x: u8, y: u8| (x as f32 * (1.0 - t) + y as f32 * t).round() as u8; // 变量 f
     Color32::from_rgb(f(a.r(), b.r()), f(a.g(), b.g()), f(a.b(), b.b())) // 调用 from_rgb
 } // 块结束
-pub(crate) fn dark() -> bool {
+pub(crate) fn dark() -> bool { // 定义公开函数 dark
     // 函数 dark
     theme().dark // 调用 theme
 } // 块结束
-pub(crate) fn brand() -> Color32 {
+pub(crate) fn brand() -> Color32 { // 定义公开函数 brand
     // 函数 brand
     let v = ACCENT_OVERRIDE.load(Ordering::Relaxed); // 变量 v
-    if v != 0 {
+    if v != 0 { // 条件判断
         // 条件分支
-        Color32::from_rgb(
-            ((v >> 16) & 0xff) as u8,
-            ((v >> 8) & 0xff) as u8,
-            (v & 0xff) as u8,
+        Color32::from_rgb( // 执行语句
+            ((v >> 16) & 0xff) as u8, // 执行语句
+            ((v >> 8) & 0xff) as u8, // 执行语句
+            (v & 0xff) as u8, // 执行语句
         ) // 调用 from_rgb
-    } else {
+    } else { // 否则分支
         // 语句
         rgb(theme().accent) // 调用 rgb
     } // 块结束
 } // 块结束
-pub(crate) fn brand_soft() -> Color32 {
+pub(crate) fn brand_soft() -> Color32 { // 定义公开函数 brand_soft
     // 函数 brand_soft
-    if dark() {
+    if dark() { // 条件判断
         // 条件分支
         mix(brand(), Color32::from_rgb(20, 20, 22), 0.72) // 调用 mix
-    } else {
+    } else { // 否则分支
         // 语句
         mix(brand(), Color32::WHITE, 0.86) // 调用 mix
     } // 块结束
 } // 块结束
-pub(crate) fn send_blue() -> Color32 {
+pub(crate) fn send_blue() -> Color32 { // 定义公开函数 send_blue
     // 函数 send_blue
     Color32::from_rgb(9, 123, 237) // Postman 发送按钮蓝
 } // 块结束
-pub(crate) fn bg_app() -> Color32 {
+pub(crate) fn bg_app() -> Color32 { // 定义公开函数 bg_app
     // 函数 bg_app
     rgb(theme().app) // 调用 rgb
 } // 块结束
-pub(crate) fn bg_panel() -> Color32 {
+pub(crate) fn bg_panel() -> Color32 { // 定义公开函数 bg_panel
     // 函数 bg_panel
     rgb(theme().panel) // 调用 rgb
 } // 块结束
-pub fn bg_side() -> Color32 {
+pub fn bg_side() -> Color32 { // 定义公开函数 bg_side
     // 函数 bg_side
     rgb(theme().side) // 调用 rgb
 } // 块结束
-pub(crate) fn border() -> Color32 {
+pub(crate) fn border() -> Color32 { // 定义公开函数 border
     // 函数 border
     rgb(theme().border) // 调用 rgb
 } // 块结束
-pub(crate) fn text_primary() -> Color32 {
+pub(crate) fn text_primary() -> Color32 { // 定义公开函数 text_primary
     // 函数 text_primary
     rgb(theme().text) // 调用 rgb
 } // 块结束
-pub(crate) fn text_secondary() -> Color32 {
+pub(crate) fn text_secondary() -> Color32 { // 定义公开函数 text_secondary
     // 函数 text_secondary
     rgb(theme().text2) // 调用 rgb
 } // 块结束
-pub(crate) fn app_top() -> Color32 {
+pub(crate) fn app_top() -> Color32 { // 定义公开函数 app_top
     // 函数 app_top
-    if dark() {
+    if dark() { // 条件判断
         // 条件分支
         mix(bg_app(), Color32::WHITE, 0.05) // 调用 mix
-    } else {
+    } else { // 否则分支
         // 语句
         mix(bg_app(), Color32::WHITE, 0.45) // 调用 mix
     } // 块结束
 } // 块结束
-pub(crate) fn app_bottom() -> Color32 {
+pub(crate) fn app_bottom() -> Color32 { // 定义公开函数 app_bottom
     // 函数 app_bottom
-    if dark() {
+    if dark() { // 条件判断
         // 条件分支
         mix(bg_app(), Color32::BLACK, 0.22) // 调用 mix
-    } else {
+    } else { // 否则分支
         // 语句
         mix(bg_app(), Color32::BLACK, 0.05) // 调用 mix
     } // 块结束
 } // 块结束
 /// 在主内容区绘制纵向渐变背景，营造层次感。
-pub(crate) fn paint_app_gradient(ui: &egui::Ui) {
+pub(crate) fn paint_app_gradient(ui: &egui::Ui) { // 定义公开函数 paint_app_gradient
     // 函数 paint_app_gradient
     let rect = ui.max_rect().expand2(egui::vec2(12.0, 10.0)); // 变量 rect
     let mut mesh = egui::Mesh::default(); // 变量 mesh
@@ -246,24 +246,24 @@ pub(crate) const R_SM: f32 = 6.0; // 常量 R_SM
 pub(crate) const R_MD: f32 = 10.0; // 常量 R_MD
 pub(crate) const R_LG: f32 = 14.0; // 常量 R_LG
 
-pub(crate) fn card(shadow: bool) -> egui::Frame {
+pub(crate) fn card(shadow: bool) -> egui::Frame { // 定义公开函数 card
     // 函数 card
     let mut f = egui::Frame::none() // 变量 f
         .fill(bg_panel()) // 语句
         .stroke(Stroke::new(1.0_f32, border())) // 语句
         .rounding(Rounding::same(R_LG)) // 语句
         .inner_margin(egui::Margin::same(14.0)); // 语句
-    if shadow {
+    if shadow { // 条件判断
         // 条件分支
-        f = f.shadow(egui::epaint::Shadow {
+        f = f.shadow(egui::epaint::Shadow { // 赋值 f
             // 语句
             offset: egui::vec2(0.0, 4.0), // 字段 offset
             blur: 18.0,                   // 字段 blur
             spread: 0.0,                  // 字段 spread
-            color: if dark() {
+            color: if dark() { // 字段/参数 color
                 // 语句
                 Color32::from_black_alpha(90) // 调用 from_black_alpha
-            } else {
+            } else { // 否则分支
                 // 语句
                 Color32::from_black_alpha(22) // 调用 from_black_alpha
             }, // 块结束
@@ -272,24 +272,24 @@ pub(crate) fn card(shadow: bool) -> egui::Frame {
     f // 语句
 } // 块结束
 
-pub(crate) fn section_title(ui: &mut egui::Ui, text: &str) {
+pub(crate) fn section_title(ui: &mut egui::Ui, text: &str) { // 定义公开函数 section_title
     // 函数 section_title
-    ui.horizontal(|ui| {
+    ui.horizontal(|ui| { // 执行语句
         // 语句
         let (r, _) = ui.allocate_exact_size(egui::vec2(3.0, 14.0), egui::Sense::hover()); // 调用 let
         ui.painter().rect_filled(r, Rounding::same(2.0), brand()); // 语句
         ui.add_space(5.0); // 语句
-        ui.label(
-            RichText::new(text)
-                .size(12.5)
-                .strong()
-                .color(text_primary()),
+        ui.label( // 执行语句
+            RichText::new(text) // 执行语句
+                .size(12.5) // 调用方法 size
+                .strong() // 调用方法 strong
+                .color(text_primary()), // 调用方法 color
         ); // 语句
     }); // 语句
 } // 块结束
 
 /// 顶部品牌渐变细条
-pub(crate) fn top_accent(ui: &mut egui::Ui) {
+pub(crate) fn top_accent(ui: &mut egui::Ui) { // 定义公开函数 top_accent
     // 函数 top_accent
     let w = ui.available_width(); // 变量 w
     let (rect, _) = ui.allocate_exact_size(egui::vec2(w, 3.0), egui::Sense::hover()); // 调用 let
@@ -307,35 +307,35 @@ pub(crate) fn top_accent(ui: &mut egui::Ui) {
 } // 块结束
 
 /// 下划线风格标签页；返回是否切换
-pub(crate) fn underline_tabs(ui: &mut egui::Ui, sel: &mut usize, items: &[&str]) {
+pub(crate) fn underline_tabs(ui: &mut egui::Ui, sel: &mut usize, items: &[&str]) { // 定义公开函数 underline_tabs
     // 函数 underline_tabs
-    ui.horizontal(|ui| {
+    ui.horizontal(|ui| { // 执行语句
         // 语句
         ui.spacing_mut().item_spacing.x = 4.0; // 语句
-        for (i, name) in items.iter().enumerate() {
+        for (i, name) in items.iter().enumerate() { // 遍历循环
             // 循环
             let active = *sel == i; // 变量 active
             let color = if active { brand() } else { text_secondary() }; // 变量 color
-            let resp = ui.add(
+            let resp = ui.add( // 绑定变量 resp
                 // 变量 resp
                 egui::Button::new(RichText::new(*name).color(color).size(13.5).strong()) // 调用 new
                     .frame(false) // 语句
                     .min_size(egui::vec2(0.0, 30.0)), // 语句
             ); // 块结束
-            if active {
+            if active { // 条件判断
                 // 条件分支
                 let r = resp.rect; // 变量 r
                 let y = r.bottom() + 1.0; // 变量 y
-                ui.painter().line_segment(
+                ui.painter().line_segment( // 执行语句
                     // 语句
-                    [
-                        egui::pos2(r.left() + 3.0, y),
-                        egui::pos2(r.right() - 3.0, y),
+                    [ // 开始代码块
+                        egui::pos2(r.left() + 3.0, y), // 字段/参数 egui
+                        egui::pos2(r.right() - 3.0, y), // 字段/参数 egui
                     ], // 语句
                     Stroke::new(2.0_f32, brand()), // 字段 Stroke
                 ); // 块结束
             } // 块结束
-            if resp.clicked() {
+            if resp.clicked() { // 条件判断
                 // 条件分支
                 *sel = i; // 语句
             } // 块结束
@@ -344,44 +344,44 @@ pub(crate) fn underline_tabs(ui: &mut egui::Ui, sel: &mut usize, items: &[&str])
 } // 块结束
 
 /// 分段控件（侧栏顶部四个入口）
-pub(crate) fn segmented(ui: &mut egui::Ui, sel: &mut usize, items: &[&str]) {
+pub(crate) fn segmented(ui: &mut egui::Ui, sel: &mut usize, items: &[&str]) { // 定义公开函数 segmented
     // 函数 segmented
     let total_w = ui.available_width(); // 变量 total_w
     egui::Frame::none() // 调用 none
         .fill(mix(bg_side(), text_primary(), 0.06)) // 语句
         .rounding(Rounding::same(R_MD)) // 语句
         .inner_margin(egui::Margin::same(3.0)) // 语句
-        .show(ui, |ui| {
+        .show(ui, |ui| { // 调用方法 show
             // 语句
-            ui.horizontal(|ui| {
+            ui.horizontal(|ui| { // 执行语句
                 // 语句
                 ui.spacing_mut().item_spacing.x = 2.0; // 语句
                 let n = items.len() as f32; // 变量 n
                 let w = ((total_w - 6.0) / n - 2.0).max(40.0); // 变量 w
-                for (i, name) in items.iter().enumerate() {
+                for (i, name) in items.iter().enumerate() { // 遍历循环
                     // 循环
                     let active = *sel == i; // 变量 active
-                    let (bg, tc) = if active {
+                    let (bg, tc) = if active { // 解构绑定变量
                         // 调用 let
                         (brand(), Color32::WHITE) // 语句
-                    } else {
+                    } else { // 否则分支
                         // 语句
                         (Color32::TRANSPARENT, text_secondary()) // 语句
                     }; // 块结束
                     if ui // 条件分支
-                        .add_sized(
+                        .add_sized( // 调用方法 add_sized
                             // 语句
                             [w, 26.0], // 语句
-                            egui::Button::new(
+                            egui::Button::new( // 字段/参数 egui
                                 // 调用 new
                                 RichText::new(*name).color(tc).size(12.5).strong(), // 字段 RichText
                             ) // 块结束
                             .fill(bg) // 语句
                             .rounding(Rounding::same(R_SM)), // 语句
                         ) // 块结束
-                        .clicked()
+                        .clicked() // 调用方法 clicked
                     // 语句
-                    {
+                    { // 开始代码块
                         // 语句
                         *sel = i; // 语句
                     } // 块结束
@@ -391,27 +391,27 @@ pub(crate) fn segmented(ui: &mut egui::Ui, sel: &mut usize, items: &[&str]) {
 } // 块结束
 
 /// 方法彩色小药丸（GET/POST…）
-pub(crate) fn method_pill(ui: &mut egui::Ui, method: &str) {
+pub(crate) fn method_pill(ui: &mut egui::Ui, method: &str) { // 定义公开函数 method_pill
     // 函数 method_pill
     let c = method_color(method); // 变量 c
     egui::Frame::none() // 调用 none
         .fill(mix(c, bg_panel(), 0.82)) // 语句
         .rounding(Rounding::same(R_SM)) // 语句
         .inner_margin(egui::Margin::symmetric(6.0, 1.0)) // 语句
-        .show(ui, |ui| {
+        .show(ui, |ui| { // 调用方法 show
             // 语句
-            ui.label(
-                RichText::new(method.to_uppercase())
-                    .color(c)
-                    .strong()
-                    .size(10.5),
+            ui.label( // 执行语句
+                RichText::new(method.to_uppercase()) // 执行语句
+                    .color(c) // 调用方法 color
+                    .strong() // 调用方法 strong
+                    .size(10.5), // 调用方法 size
             ); // 语句
         }); // 语句
 } // 块结束
 
-pub(crate) fn method_color(m: &str) -> Color32 {
+pub(crate) fn method_color(m: &str) -> Color32 { // 定义公开函数 method_color
     // 函数 method_color
-    match m.to_uppercase().as_str() {
+    match m.to_uppercase().as_str() { // 模式匹配分支
         // 分支匹配
         "GET" => Color32::from_rgb(73, 162, 91),  // 匹配分支
         "POST" => Color32::from_rgb(240, 164, 0), // 匹配分支
@@ -423,9 +423,9 @@ pub(crate) fn method_color(m: &str) -> Color32 {
         _ => text_secondary(),                    // 匹配分支
     } // 块结束
 } // 块结束
-pub(crate) fn status_color(code: u16) -> Color32 {
+pub(crate) fn status_color(code: u16) -> Color32 { // 定义公开函数 status_color
     // 函数 status_color
-    match code {
+    match code { // 模式匹配分支
         // 分支匹配
         200..=299 => Color32::from_rgb(73, 162, 91), // 匹配分支
         300..=399 => Color32::from_rgb(9, 123, 237), // 匹配分支
@@ -434,17 +434,17 @@ pub(crate) fn status_color(code: u16) -> Color32 {
     } // 块结束
 } // 块结束
 
-pub fn install_style(ctx: &egui::Context) {
+pub fn install_style(ctx: &egui::Context) { // 定义公开函数 install_style
     // 函数 install_style
     let mut style = (*ctx.style()).clone(); // 变量 style
     let mut v = egui::Visuals::light(); // 变量 v
     v.dark_mode = dark(); // 语句
     v.panel_fill = bg_panel(); // 语句
     v.window_fill = bg_panel(); // 语句
-    v.extreme_bg_color = if dark() {
+    v.extreme_bg_color = if dark() { // 赋值 v.extreme_bg_color
         // 语句
         mix(bg_panel(), Color32::BLACK, 0.35) // 调用 mix
-    } else {
+    } else { // 否则分支
         // 语句
         mix(bg_panel(), Color32::WHITE, 0.5) // 调用 mix
     }; // 块结束
@@ -476,24 +476,24 @@ pub fn install_style(ctx: &egui::Context) {
     style.spacing.interact_size.y = 26.0; // 语句
     ctx.set_style(style); // 语句
 } // 块结束
-pub fn apply_theme(ctx: &egui::Context, idx: usize) {
+pub fn apply_theme(ctx: &egui::Context, idx: usize) { // 定义公开函数 apply_theme
     // 函数 apply_theme
     THEME.store(idx.min(THEMES.len() - 1), Ordering::Relaxed); // 语句
     install_style(ctx); // 调用 install_style
 } // 块结束
 /// 解析 "RRGGBB" / "#RRGGBB" 为 24 位 RGB 值。
-pub fn parse_hex_color(s: &str) -> Option<u32> {
+pub fn parse_hex_color(s: &str) -> Option<u32> { // 定义公开函数 parse_hex_color
     // 函数 parse_hex_color
     let t = s.trim().trim_start_matches('#'); // 变量 t
-    if t.len() != 6 || !t.chars().all(|c| c.is_ascii_hexdigit()) {
+    if t.len() != 6 || !t.chars().all(|c| c.is_ascii_hexdigit()) { // 条件判断
         // 条件分支
         return None; // 返回
     } // 块结束
     u32::from_str_radix(t, 16).ok() // 调用 from_str_radix
 } // 块结束
-pub fn install_fonts(ctx: &egui::Context) {
+pub fn install_fonts(ctx: &egui::Context) { // 定义公开函数 install_fonts
     // 函数 install_fonts
-    let candidates = [
+    let candidates = [ // 绑定变量 candidates
         // 变量 candidates
         "C:\\Windows\\Fonts\\simhei.ttf",           // 语句
         "C:\\Windows\\Fonts\\msyh.ttc",             // 语句
@@ -503,21 +503,21 @@ pub fn install_fonts(ctx: &egui::Context) {
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", // 语句
         "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc", // 语句
     ]; // 语句
-    for p in candidates {
+    for p in candidates { // 遍历循环
         // 循环
-        if Path::new(p).exists() {
+        if Path::new(p).exists() { // 条件判断
             // 条件分支
-            if let Ok(bytes) = std::fs::read(p) {
+            if let Ok(bytes) = std::fs::read(p) { // 模式匹配条件分支
                 // 条件分支
                 let mut fonts = egui::FontDefinitions::default(); // 变量 fonts
                 fonts // 语句
                     .font_data // 语句
                     .insert("cjk".to_owned(), egui::FontData::from_owned(bytes)); // 语句
-                if let Some(fam) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
+                if let Some(fam) = fonts.families.get_mut(&egui::FontFamily::Proportional) { // 模式匹配条件分支
                     // 条件分支
                     fam.insert(0, "cjk".to_owned()); // 语句
                 } // 块结束
-                if let Some(fam) = fonts.families.get_mut(&egui::FontFamily::Monospace) {
+                if let Some(fam) = fonts.families.get_mut(&egui::FontFamily::Monospace) { // 模式匹配条件分支
                     // 条件分支
                     fam.push("cjk".to_owned()); // 语句
                 } // 块结束
