@@ -86,6 +86,19 @@ F:\codex工作区\postman-rs\dist\pmrs-gui-windows-x64.exe
 
 ---
 
+## 目录结构（DDD 四层架构）
+
+```text
+src/
+├── interfaces/       # 接口层：CLI 输出安全格式化 (output.rs)
+├── application/      # 应用层：集合运行器、压测与导入导出 (runner.rs / perf.rs / import_export.rs)
+├── domain/           # 领域层：模型、变量、断言、脚本与代码生成 (model/variables/tests_engine/scripting/codegen)
+├── infrastructure/   # 基础设施层：存储与协议客户端 (storage/http/ws/sse/mqtt/mock)
+├── bin/gui.rs        # egui 桌面图形界面入口
+├── lib.rs            # 核心库导出入口
+└── main.rs           # pmrs 命令行入口
+```
+
 ## 构建
 
 ```bash
