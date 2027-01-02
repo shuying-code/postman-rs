@@ -1,3 +1,12 @@
+<a id="readme-top"></a>
+
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg" />
+    <img alt="postman-rs" src="assets/banner-dark.svg" width="100%" />
+  </picture>
+</div>
 # postman-rs (`pmrs`)
 
 <p align="center">🌐 <b>语言 / Language</b>：<a href="README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.pt-BR.md">Português</a></p>
@@ -6,6 +15,7 @@
 它复刻了 Postman 最常用的**本地**能力，采用 **Postman Collection v2.1** 兼容格式，跨平台单二进制（Windows / macOS / Linux）。
 
 <p>
+  <a href="https://github.com/shuying-code/postman-rs/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/shuying-code/postman-rs/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Release Build" src="https://github.com/shuying-code/postman-rs/actions/workflows/release.yml/badge.svg">
   <img alt="Rust" src="https://img.shields.io/badge/rust-1.80%2B-orange">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue">
@@ -493,3 +503,14 @@ macOS 的 Mach-O 二进制**无法在 Windows 上交叉编译**（需要 macOS S
 ## 许可
 
 MIT OR Apache-2.0。本项目为独立实现，不包含 Postman 商标资产，仅做格式互操作。
+
+---
+
+<div align="center">
+  <p>
+    <a href="#readme-top">⬆️ 返回顶部</a> ·
+    <a href="https://github.com/shuying-code/postman-rs/releases">Releases</a> ·
+    <a href="https://github.com/shuying-code/postman-rs/issues">Issues</a> ·
+    <a href="https://github.com/shuying-code">更多开源项目 (@shuying-code)</a>
+  </p>
+</div>
