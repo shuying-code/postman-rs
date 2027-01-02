@@ -44,6 +44,22 @@
 
 ---
 
+<details>
+  <summary><kbd>📑 目录导航 / Table of Contents</kbd></summary>
+  <ul>
+  <li><a href="#-核心亮点">核心亮点</a></li>
+  <li><a href="#-架构设计">架构设计</a></li>
+  <li><a href="#-图形界面与多端产物">GUI 与下载</a></li>
+  <li><a href="#-快速开始">快速开始</a></li>
+  <li><a href="#-cli-与配置参考">CLI 与配置</a></li>
+  <li><a href="#-常见问题">FAQ</a></li>
+  <li><a href="#-参与贡献与反馈">反馈</a></li>
+  <li><a href="#contributors-trends">贡献者与趋势</a></li>
+  </ul>
+</details>
+
+---
+
 > [!TIP]
 > **零云端 · 零账号 · 零订阅 · 零遥测**  
 > 本项目不连接 Postman 云端，不含登录、订阅、试用、Stripe、遥测。**所有本地能力对任何人无条件可用。**
@@ -304,6 +320,30 @@ macOS 的 Mach-O 二进制无法在 Windows 上直接交叉编译，请在 Mac �
 欢迎前往 [GitHub Issues](https://github.com/shuying-code/postman-rs/issues/new/choose) 反馈问题（维护者通常每周集中处理一次），提交前请阅读 [使用反馈指南](docs/FEEDBACK.md)。
 
 - 📜 [更新日志](CHANGELOG.md) · 🤝 [贡献指南](CONTRIBUTING.md) · 🔐 [安全政策](SECURITY.md) · ⚖️ [行为准则](CODE_OF_CONDUCT.md) · 📄 [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE)
+
+---
+
+<a id="contributors-trends"></a>
+
+## 👥 贡献者与趋势
+
+<a href="https://github.com/shuying-code/postman-rs/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=shuying-code/postman-rs" alt="Contributors" />
+</a>
+
+<br /><br />
+
+<details>
+  <summary><kbd>📈 Star History</kbd></summary>
+  <br />
+  <a href="https://star-history.com/#shuying-code/postman-rs&Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=shuying-code/postman-rs&type=Date&theme=dark" />
+      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=shuying-code/postman-rs&type=Date" />
+      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=shuying-code/postman-rs&type=Date" width="100%" />
+    </picture>
+  </a>
+</details>
 
 <div align="center">
   <br />
