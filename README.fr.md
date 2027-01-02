@@ -43,6 +43,45 @@ pmrs-cli (pmrs) / pmrs-gui (pmrs-gui) → pmrs-ui → pmrs-application
 
 Cargo résout les dépendances, planifie la compilation parallèle et gère le cache incrémental au niveau du **Crate (Package)**, et non par fichier `.rs` ou cible `[[bin]]`. Dans un crate unique, les vérifications front-end s'exécutent surtout en mono-thread et une seule modification recompile tout. Découper en un DAG large et plat avec **Cargo Workspace** (l'optimisation Rust la plus courante et au meilleur ROI) permet aux crates aval de compiler en parallèle dès que les fichiers `.rmeta` amont sont émis. Avec `default-members = ["crates/pmrs-cli", "crates/pmrs-gui"]` et des profils à plusieurs niveaux (`[profile.dev]` avec `debug = "line-tables-only"` et dépendances pré-optimisées, `[profile.release-fast]`, `[profile.release]` en `thin LTO`), l'itération locale et les releases restent rapides.
 
+```mermaid
+flowchart BT
+    subgraph L0["L0: Domaine pur DDD (1–2s .rmeta / zéro réseau, GUI)"]
+        pmrs_domain["pmrs-domain<br/>Collection v2.1 / ResponseRecord / codegen"]
+    end
+
+    subgraph L1["L1: Couche parallèle multicœur 4 voies"]
+        pmrs_script["pmrs-script<br/>scripts et assertions"]
+        pmrs_infra_http["pmrs-infra-http<br/>reqwest / rustls"]
+        pmrs_infra_realtime["pmrs-infra-realtime<br/>tungstenite / MQTT / Mock"]
+        pmrs_ui["pmrs-ui<br/>extrait de 330 KB gui.rs / egui pur"]
+    end
+
+    subgraph L2["L2: Orchestration applicative"]
+        pmrs_application["pmrs-application<br/>Runner / serde_yaml / csv"]
+    end
+
+    subgraph L3["L3: Binaires isolés physiquement (default-members)"]
+        pmrs_cli["pmrs-cli (bin: pmrs)<br/>clap uniquement / zéro eframe"]
+        pmrs_gui["pmrs-gui (bin: pmrs-gui)<br/>eframe fin / zéro clap"]
+    end
+
+    pmrs_domain --> pmrs_script
+    pmrs_domain --> pmrs_infra_http
+    pmrs_domain --> pmrs_infra_realtime
+    pmrs_domain --> pmrs_ui
+    pmrs_domain --> pmrs_application
+
+    pmrs_script --> pmrs_application
+    pmrs_infra_http --> pmrs_application
+
+    pmrs_application --> pmrs_cli
+    pmrs_infra_realtime --> pmrs_cli
+
+    pmrs_application --> pmrs_gui
+    pmrs_infra_realtime --> pmrs_gui
+    pmrs_ui --> pmrs_gui
+```
+
 | Couche / Crate | Dépendances lourdes isolées / frontière de découplage | Bénéfice direct |
 |---|---|---|
 | `crates/pmrs-domain` | Modèles Collection v2.1, `ResponseRecord`, variables, codegen 13 langages (zéro réseau/GUI) | Déplace `ResponseRecord` pour casser l'attente inverse vers `reqwest` ; émet `.rmeta` en ~1–2 s |

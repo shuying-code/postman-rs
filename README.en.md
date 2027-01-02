@@ -86,6 +86,45 @@ pmrs-application (Runner / import-export / perf)
 
 Cargo resolves dependencies, schedules parallel compilation, and caches incremental artifacts at the **Crate (Package)** level—not per `.rs` file or per `[[bin]]` target. In a single crate, front-end type checking and macro expansion run largely single-threaded, and touching one line triggers a full rebuild. Splitting into a wide, flat **Cargo Workspace** DAG (the most common, highest-ROI Rust build optimization) lets downstream crates start compiling in parallel as soon as upstream `.rmeta` files are emitted. Paired with `default-members = ["crates/pmrs-cli", "crates/pmrs-gui"]` and tiered profiles (`[profile.dev]` with `debug = "line-tables-only"` and pre-optimized deps, `[profile.release-fast]`, and `[profile.release]` with `thin LTO`), both inner-loop iteration and release builds stay fast.
 
+```mermaid
+flowchart BT
+    subgraph L0["L0: DDD Pure Domain (1–2s .rmeta / zero net, GUI)"]
+        pmrs_domain["pmrs-domain<br/>Collection v2.1 / ResponseRecord / codegen"]
+    end
+
+    subgraph L1["L1: 4-Way Multi-Core Parallel Layer"]
+        pmrs_script["pmrs-script<br/>scripting and assertions"]
+        pmrs_infra_http["pmrs-infra-http<br/>reqwest / rustls"]
+        pmrs_infra_realtime["pmrs-infra-realtime<br/>tungstenite / MQTT / Mock"]
+        pmrs_ui["pmrs-ui<br/>split from 330 KB gui.rs / pure egui"]
+    end
+
+    subgraph L2["L2: Application Orchestration"]
+        pmrs_application["pmrs-application<br/>Runner / serde_yaml / csv"]
+    end
+
+    subgraph L3["L3: Physically Isolated Delivery Shells (default-members)"]
+        pmrs_cli["pmrs-cli (bin: pmrs)<br/>clap only / zero eframe"]
+        pmrs_gui["pmrs-gui (bin: pmrs-gui)<br/>thin eframe / zero clap"]
+    end
+
+    pmrs_domain --> pmrs_script
+    pmrs_domain --> pmrs_infra_http
+    pmrs_domain --> pmrs_infra_realtime
+    pmrs_domain --> pmrs_ui
+    pmrs_domain --> pmrs_application
+
+    pmrs_script --> pmrs_application
+    pmrs_infra_http --> pmrs_application
+
+    pmrs_application --> pmrs_cli
+    pmrs_infra_realtime --> pmrs_cli
+
+    pmrs_application --> pmrs_gui
+    pmrs_infra_realtime --> pmrs_gui
+    pmrs_ui --> pmrs_gui
+```
+
 | Layer / Crate | Isolated Heavy Deps / Decoupling Boundary | Direct Benefit |
 |---|---|---|
 | `crates/pmrs-domain` | Collection v2.1 models, `ResponseRecord`, variables, 13-lang codegen (zero network/GUI deps) | Sinks `ResponseRecord` to break the reverse wait chain from scripting/tests onto `reqwest`; emits `.rmeta` in ~1–2s |

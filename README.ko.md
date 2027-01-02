@@ -43,6 +43,45 @@ pmrs-cli (pmrs) / pmrs-gui (pmrs-gui) → pmrs-ui → pmrs-application
 
 Cargo는 `.rs` 파일이나 `[[bin]]` 타깃이 아니라 **Crate(Package)** 단위로 의존성을 해석하고 병렬 컴파일과 증분 캐시를 관리합니다. 단일 Crate에서는 프런트엔드 검사가 대부분 단일 스레드로 동작하며 한 줄만 고쳐도 전체를 다시 빌드합니다. 넓고 평탄한 DAG의 **Cargo Workspace**(가장 일반적이고 ROI가 높은 최적화)로 분리하면 상위 Crate가 `.rmeta`를 출력하자마자 하위 Crate들이 병렬 컴파일을 시작합니다. 여기에 `default-members = ["crates/pmrs-cli", "crates/pmrs-gui"]`와 계층형 Profile(`[profile.dev]`의 `debug = "line-tables-only"` 및 의존성 사전 최적화, `[profile.release-fast]`, `[profile.release]`의 `thin LTO`)을 결합해 개발과 릴리스 모두 빠르게 유지합니다.
 
+```mermaid
+flowchart BT
+    subgraph L0["L0: DDD 순수 도메인 계층 (1–2s .rmeta / 네트워크·GUI 제로)"]
+        pmrs_domain["pmrs-domain<br/>Collection v2.1 / ResponseRecord / codegen"]
+    end
+
+    subgraph L1["L1: 4병렬 멀티코어 계층"]
+        pmrs_script["pmrs-script<br/>스크립트 및 단언 엔진"]
+        pmrs_infra_http["pmrs-infra-http<br/>reqwest / rustls"]
+        pmrs_infra_realtime["pmrs-infra-realtime<br/>tungstenite / MQTT / Mock"]
+        pmrs_ui["pmrs-ui<br/>330 KB gui.rs 분리 / 순수 egui"]
+    end
+
+    subgraph L2["L2: 애플리케이션 오케스트레이션"]
+        pmrs_application["pmrs-application<br/>Runner / serde_yaml / csv"]
+    end
+
+    subgraph L3["L3: 물리적으로 분리된 배포 셸 (default-members)"]
+        pmrs_cli["pmrs-cli (bin: pmrs)<br/>clap 전용 / eframe 제로"]
+        pmrs_gui["pmrs-gui (bin: pmrs-gui)<br/>얇은 eframe / clap 제로"]
+    end
+
+    pmrs_domain --> pmrs_script
+    pmrs_domain --> pmrs_infra_http
+    pmrs_domain --> pmrs_infra_realtime
+    pmrs_domain --> pmrs_ui
+    pmrs_domain --> pmrs_application
+
+    pmrs_script --> pmrs_application
+    pmrs_infra_http --> pmrs_application
+
+    pmrs_application --> pmrs_cli
+    pmrs_infra_realtime --> pmrs_cli
+
+    pmrs_application --> pmrs_gui
+    pmrs_infra_realtime --> pmrs_gui
+    pmrs_ui --> pmrs_gui
+```
+
 | 계층 / Crate | 분리한 무거운 의존성 / 디커플링 경계 | 직접 이점 |
 |---|---|---|
 | `crates/pmrs-domain` | Collection v2.1 모델, `ResponseRecord`, 변수, 13개 언어 코드 생성(네트워크/GUI 없음) | `ResponseRecord`를 하위로 내려 스크립트/단언의 `reqwest` 역방향 대기 제거, ~1–2초 내 `.rmeta` 생성 |

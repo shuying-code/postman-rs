@@ -43,6 +43,45 @@ pmrs-cli (pmrs) / pmrs-gui (pmrs-gui) → pmrs-ui → pmrs-application
 
 Cargo разрешает зависимости, планирует параллельную компиляцию и кэширует инкрементальные артефакты на уровне **Crate (Package)**, а не отдельных `.rs`-файлов или `[[bin]]`-таргетов. В одном crate фронтенд-проверки идут в основном в один поток, и любая правка пересобирает всё. Разделение на широкий плоский DAG **Cargo Workspace** (самая распространённая оптимизация с максимальным ROI) позволяет зависимым crate начинать параллельную компиляцию сразу после выпуска `.rmeta` вышестоящими пакетами. В сочетании с `default-members = ["crates/pmrs-cli", "crates/pmrs-gui"]` и многоуровневыми профилями (`[profile.dev]` с `debug = "line-tables-only"` и оптимизацией зависимостей, `[profile.release-fast]`, `[profile.release]` с `thin LTO`) ускоряются и разработка, и релизные сборки.
 
+```mermaid
+flowchart BT
+    subgraph L0["L0: Чистый DDD-домен (1–2s .rmeta / без сети и GUI)"]
+        pmrs_domain["pmrs-domain<br/>Collection v2.1 / ResponseRecord / codegen"]
+    end
+
+    subgraph L1["L1: 4-поточный параллельный слой"]
+        pmrs_script["pmrs-script<br/>скрипты и проверки"]
+        pmrs_infra_http["pmrs-infra-http<br/>reqwest / rustls"]
+        pmrs_infra_realtime["pmrs-infra-realtime<br/>tungstenite / MQTT / Mock"]
+        pmrs_ui["pmrs-ui<br/>выделен из 330 KB gui.rs / чистый egui"]
+    end
+
+    subgraph L2["L2: Оркестрация приложения"]
+        pmrs_application["pmrs-application<br/>Runner / serde_yaml / csv"]
+    end
+
+    subgraph L3["L3: Физически разделённые оболочки (default-members)"]
+        pmrs_cli["pmrs-cli (bin: pmrs)<br/>только clap / без eframe"]
+        pmrs_gui["pmrs-gui (bin: pmrs-gui)<br/>тонкий eframe / без clap"]
+    end
+
+    pmrs_domain --> pmrs_script
+    pmrs_domain --> pmrs_infra_http
+    pmrs_domain --> pmrs_infra_realtime
+    pmrs_domain --> pmrs_ui
+    pmrs_domain --> pmrs_application
+
+    pmrs_script --> pmrs_application
+    pmrs_infra_http --> pmrs_application
+
+    pmrs_application --> pmrs_cli
+    pmrs_infra_realtime --> pmrs_cli
+
+    pmrs_application --> pmrs_gui
+    pmrs_infra_realtime --> pmrs_gui
+    pmrs_ui --> pmrs_gui
+```
+
 | Слой / Crate | Изолированные тяжёлые зависимости / граница развязки | Прямая выгода |
 |---|---|---|
 | `crates/pmrs-domain` | Модели Collection v2.1, `ResponseRecord`, переменные, codegen для 13 языков (без сети/GUI) | Вынос `ResponseRecord` разрывает обратное ожидание `reqwest` со стороны скриптов/тестов; `.rmeta` за ~1–2 с |

@@ -43,6 +43,45 @@ pmrs-cli (pmrs) / pmrs-gui (pmrs-gui) → pmrs-ui → pmrs-application
 
 Cargo resuelve dependencias, planifica la compilación paralela y gestiona la caché incremental a nivel de **Crate (Package)**, no por archivo `.rs` ni por objetivo `[[bin]]`. En un único crate, las comprobaciones de front-end son mayormente secuenciales y un solo cambio recompila todo. Dividir en un DAG ancho y plano mediante **Cargo Workspace** (la optimización más común y de mayor ROI en Rust) permite compilar en paralelo los crates dependientes en cuanto los superiores emiten `.rmeta`. Junto con `default-members = ["crates/pmrs-cli", "crates/pmrs-gui"]` y perfiles escalonados (`[profile.dev]` con `debug = "line-tables-only"` y dependencias preoptimizadas, `[profile.release-fast]` y `[profile.release]` con `thin LTO`), tanto la iteración diaria como las releases se mantienen rápidas.
 
+```mermaid
+flowchart BT
+    subgraph L0["L0: Dominio puro DDD (1–2s .rmeta / sin red ni GUI)"]
+        pmrs_domain["pmrs-domain<br/>Collection v2.1 / ResponseRecord / codegen"]
+    end
+
+    subgraph L1["L1: Capa paralela multinúcleo de 4 vías"]
+        pmrs_script["pmrs-script<br/>scripts y aserciones"]
+        pmrs_infra_http["pmrs-infra-http<br/>reqwest / rustls"]
+        pmrs_infra_realtime["pmrs-infra-realtime<br/>tungstenite / MQTT / Mock"]
+        pmrs_ui["pmrs-ui<br/>extraído de 330 KB gui.rs / egui puro"]
+    end
+
+    subgraph L2["L2: Orquestación de aplicación"]
+        pmrs_application["pmrs-application<br/>Runner / serde_yaml / csv"]
+    end
+
+    subgraph L3["L3: Capas de entrega aisladas (default-members)"]
+        pmrs_cli["pmrs-cli (bin: pmrs)<br/>solo clap / cero eframe"]
+        pmrs_gui["pmrs-gui (bin: pmrs-gui)<br/>eframe ligero / cero clap"]
+    end
+
+    pmrs_domain --> pmrs_script
+    pmrs_domain --> pmrs_infra_http
+    pmrs_domain --> pmrs_infra_realtime
+    pmrs_domain --> pmrs_ui
+    pmrs_domain --> pmrs_application
+
+    pmrs_script --> pmrs_application
+    pmrs_infra_http --> pmrs_application
+
+    pmrs_application --> pmrs_cli
+    pmrs_infra_realtime --> pmrs_cli
+
+    pmrs_application --> pmrs_gui
+    pmrs_infra_realtime --> pmrs_gui
+    pmrs_ui --> pmrs_gui
+```
+
 | Capa / Crate | Dependencias pesadas aisladas / límite de desacoplamiento | Beneficio directo |
 |---|---|---|
 | `crates/pmrs-domain` | Modelos Collection v2.1, `ResponseRecord`, variables, codegen en 13 lenguajes (sin red/GUI) | Baja `ResponseRecord` para romper la espera inversa hacia `reqwest`; emite `.rmeta` en ~1–2 s |

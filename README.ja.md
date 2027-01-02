@@ -47,6 +47,45 @@ pmrs-cli (pmrs) / pmrs-gui (pmrs-gui) → pmrs-ui → pmrs-application
 
 Cargo は `.rs` ファイルや `[[bin]]` ターゲットではなく、**Crate（Package）** 単位で依存関係を解決し、並列コンパイルと増分キャッシュを制御します。単一 Crate ではフロントエンド検査がほぼシングルスレッドで走り、1 行の修正で全体が再ビルドされます。広くフラットな DAG の **Cargo Workspace**（最も一般的で ROI の高い手法）に分割することで、上流 Crate が `.rmeta` を出力した直後から下流 Crate が並列コンパイルを開始できます。`default-members = ["crates/pmrs-cli", "crates/pmrs-gui"]` と階層 Profile（`[profile.dev]` の `debug = "line-tables-only"` と依存の事前最適化、`[profile.release-fast]`、`[profile.release]` の `thin LTO`）を組み合わせ、開発とリリースの両方を高速化しています。
 
+```mermaid
+flowchart BT
+    subgraph L0["L0: DDD 純粋ドメイン層（1–2s .rmeta / ネット・GUI ゼロ）"]
+        pmrs_domain["pmrs-domain<br/>Collection v2.1 / ResponseRecord / codegen"]
+    end
+
+    subgraph L1["L1: 4 並列マルチコア層"]
+        pmrs_script["pmrs-script<br/>スクリプト・アサーション"]
+        pmrs_infra_http["pmrs-infra-http<br/>reqwest / rustls"]
+        pmrs_infra_realtime["pmrs-infra-realtime<br/>tungstenite / MQTT / Mock"]
+        pmrs_ui["pmrs-ui<br/>330 KB gui.rs 分割 / 純 egui"]
+    end
+
+    subgraph L2["L2: アプリケーションオーケストレーション"]
+        pmrs_application["pmrs-application<br/>Runner / serde_yaml / csv"]
+    end
+
+    subgraph L3["L3: 物理分離された配布シェル（default-members）"]
+        pmrs_cli["pmrs-cli（bin: pmrs）<br/>clap のみ / eframe ゼロ"]
+        pmrs_gui["pmrs-gui（bin: pmrs-gui）<br/>薄い eframe / clap ゼロ"]
+    end
+
+    pmrs_domain --> pmrs_script
+    pmrs_domain --> pmrs_infra_http
+    pmrs_domain --> pmrs_infra_realtime
+    pmrs_domain --> pmrs_ui
+    pmrs_domain --> pmrs_application
+
+    pmrs_script --> pmrs_application
+    pmrs_infra_http --> pmrs_application
+
+    pmrs_application --> pmrs_cli
+    pmrs_infra_realtime --> pmrs_cli
+
+    pmrs_application --> pmrs_gui
+    pmrs_infra_realtime --> pmrs_gui
+    pmrs_ui --> pmrs_gui
+```
+
 | 層 / Crate | 分離した重い依存・疎結合の境界 | 直接的な効果 |
 |---|---|---|
 | `crates/pmrs-domain` | Collection v2.1 モデル、`ResponseRecord`、変数、13 言語コード生成（ネットワーク/GUI ゼロ） | `ResponseRecord` を下位層へ下げ、`reqwest` への逆待ちを解消。約 1–2 秒で `.rmeta` 生成 |

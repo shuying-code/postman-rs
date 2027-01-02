@@ -88,6 +88,45 @@ pmrs-application (Runner / 导入导出 / 压测)
 
 Cargo 按 **Crate（Package）** 粒度解析依赖、调度并行编译与增量缓存，而不是按单个 `.rs` 文件或 `[[bin]]` 目标。在单 Crate 架构下，前端类型检查与宏展开基本串行，改一行代码就会触发整包重编。拆分为扁平宽 DAG 的 **Cargo Workspace**（最常见、ROI 最高的 Rust 构建优化）后，上游 Crate 一旦产出 `.rmeta` 元数据，多个下游 Crate 即可立即并行编译。配合 `default-members = ["crates/pmrs-cli", "crates/pmrs-gui"]` 与分层 Profile（`[profile.dev]` 启用 `debug = "line-tables-only"` 并预优化依赖、`[profile.release-fast]` 快速发布、`[profile.release]` 使用 `thin LTO`），兼顾日常迭代与 CI 发布效率。
 
+```mermaid
+flowchart BT
+    subgraph L0["L0: DDD 纯领域层（1–2s .rmeta / 零网络与 GUI）"]
+        pmrs_domain["pmrs-domain<br/>Collection v2.1 / ResponseRecord / codegen"]
+    end
+
+    subgraph L1["L1: 4 路多核并行层"]
+        pmrs_script["pmrs-script<br/>脚本与断言引擎"]
+        pmrs_infra_http["pmrs-infra-http<br/>reqwest / rustls"]
+        pmrs_infra_realtime["pmrs-infra-realtime<br/>tungstenite / MQTT / Mock"]
+        pmrs_ui["pmrs-ui<br/>拆自 330 KB gui.rs / 纯 egui"]
+    end
+
+    subgraph L2["L2: 应用编排层"]
+        pmrs_application["pmrs-application<br/>Runner / serde_yaml / csv"]
+    end
+
+    subgraph L3["L3: 物理隔离交付壳（default-members）"]
+        pmrs_cli["pmrs-cli（bin: pmrs）<br/>仅 clap / 零 eframe"]
+        pmrs_gui["pmrs-gui（bin: pmrs-gui）<br/>薄 eframe / 零 clap"]
+    end
+
+    pmrs_domain --> pmrs_script
+    pmrs_domain --> pmrs_infra_http
+    pmrs_domain --> pmrs_infra_realtime
+    pmrs_domain --> pmrs_ui
+    pmrs_domain --> pmrs_application
+
+    pmrs_script --> pmrs_application
+    pmrs_infra_http --> pmrs_application
+
+    pmrs_application --> pmrs_cli
+    pmrs_infra_realtime --> pmrs_cli
+
+    pmrs_application --> pmrs_gui
+    pmrs_infra_realtime --> pmrs_gui
+    pmrs_ui --> pmrs_gui
+```
+
 | 层 / Crate | 职责与隔离的重依赖 / 解耦边界 | 直接收益 |
 |---|---|---|
 | `crates/pmrs-domain` | Collection v2.1 模型、`ResponseRecord`、变量、13 语言代码生成（零网络/GUI 依赖） | 下沉 `ResponseRecord` 打破脚本/断言对 `reqwest` 的反向等待链，约 1–2s 产出 `.rmeta` |

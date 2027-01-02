@@ -65,6 +65,45 @@ pmrs-application ──► pmrs-script / pmrs-infra-http / pmrs-infra-realtime
 
 Cargo 以 **Crate（Package）** 為單位解析相依、排程並行編譯與增量快取，而非以單一 `.rs` 檔案或 `[[bin]]` 目標為單位。在單一 Crate 下，前端型別檢查基本單執行緒，改動一行就會重編整包。拆分為扁平寬 DAG 的 **Cargo Workspace**（最常見、ROI 最高的 Rust 建置最佳化）後，上游 Crate 一產出 `.rmeta`，下游 Crate 即可立即並行編譯。搭配 `default-members = ["crates/pmrs-cli", "crates/pmrs-gui"]` 與分層 Profile（`[profile.dev]` 啟用 `debug = "line-tables-only"` 並預先最佳化相依、`[profile.release-fast]`、`[profile.release]` 使用 `thin LTO`），兼顧本地迭代與 CI 發布速度。
 
+```mermaid
+flowchart BT
+    subgraph L0["L0: DDD 純領域層（1–2s .rmeta / 零網路與 GUI）"]
+        pmrs_domain["pmrs-domain<br/>Collection v2.1 / ResponseRecord / codegen"]
+    end
+
+    subgraph L1["L1: 4 路多核並行層"]
+        pmrs_script["pmrs-script<br/>腳本與斷言引擎"]
+        pmrs_infra_http["pmrs-infra-http<br/>reqwest / rustls"]
+        pmrs_infra_realtime["pmrs-infra-realtime<br/>tungstenite / MQTT / Mock"]
+        pmrs_ui["pmrs-ui<br/>拆自 330 KB gui.rs / 純 egui"]
+    end
+
+    subgraph L2["L2: 應用編排層"]
+        pmrs_application["pmrs-application<br/>Runner / serde_yaml / csv"]
+    end
+
+    subgraph L3["L3: 實體隔離交付殼（default-members）"]
+        pmrs_cli["pmrs-cli（bin: pmrs）<br/>僅 clap / 零 eframe"]
+        pmrs_gui["pmrs-gui（bin: pmrs-gui）<br/>薄 eframe / 零 clap"]
+    end
+
+    pmrs_domain --> pmrs_script
+    pmrs_domain --> pmrs_infra_http
+    pmrs_domain --> pmrs_infra_realtime
+    pmrs_domain --> pmrs_ui
+    pmrs_domain --> pmrs_application
+
+    pmrs_script --> pmrs_application
+    pmrs_infra_http --> pmrs_application
+
+    pmrs_application --> pmrs_cli
+    pmrs_infra_realtime --> pmrs_cli
+
+    pmrs_application --> pmrs_gui
+    pmrs_infra_realtime --> pmrs_gui
+    pmrs_ui --> pmrs_gui
+```
+
 | 層 / Crate | 隔離的重相依 / 解耦邊界 | 直接收益 |
 |---|---|---|
 | `crates/pmrs-domain` | Collection v2.1 模型、`ResponseRecord`、變數、13 語言程式碼產生（零網路/GUI 相依） | 下沉 `ResponseRecord` 打破腳本/斷言對 `reqwest` 的反向等待鏈，約 1–2s 產出 `.rmeta` |
