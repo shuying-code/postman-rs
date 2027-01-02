@@ -44,6 +44,22 @@
 
 ---
 
+<details>
+  <summary><kbd>📑 목차</kbd></summary>
+  <ul>
+  <li><a href="#highlights">핵심 기능</a></li>
+  <li><a href="#architecture">아키텍처</a></li>
+  <li><a href="#gui-releases">GUI 및 다운로드</a></li>
+  <li><a href="#quick-start">빠른 시작</a></li>
+  <li><a href="#cli-config">CLI 및 설정</a></li>
+  <li><a href="#faq">FAQ</a></li>
+  <li><a href="#community">피드백</a></li>
+  <li><a href="#contributors-trends">기여자 및 트렌드</a></li>
+  </ul>
+</details>
+
+---
+
 > [!TIP]
 > **제로 클라우드 · 제로 계정 · 제로 구독 · 제로 텔레메트리**  
 > 본 프로젝트는 Postman 클라우드에 연결하지 않으며 로그인, 구독, 체험판, Stripe, 텔레메트리가 전혀 없습니다. **모든 로컬 기능을 누구나 조건 없이 사용할 수 있습니다.**
@@ -312,6 +328,30 @@ macOS Mach-O 바이너리는 Windows에서 직접 크로스 컴파일할 수 없
 버그나 제안은 [GitHub Issues](https://github.com/shuying-code/postman-rs/issues/new/choose)로 알려주세요(보통 주 1회 일괄 처리). 작성 전 [피드백 가이드](docs/FEEDBACK.md)를 확인해 주세요.
 
 - 📜 [변경 로그](CHANGELOG.md) · 🤝 [기여 가이드](CONTRIBUTING.md) · 🔐 [보안 정책](SECURITY.md) · ⚖️ [행동 강령](CODE_OF_CONDUCT.md) · 📄 [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE)
+
+---
+
+<a id="contributors-trends"></a>
+
+## 👥 기여자 및 트렌드
+
+<a href="https://github.com/shuying-code/postman-rs/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=shuying-code/postman-rs" alt="Contributors" />
+</a>
+
+<br /><br />
+
+<details>
+  <summary><kbd>📈 Star History</kbd></summary>
+  <br />
+  <a href="https://star-history.com/#shuying-code/postman-rs&Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=shuying-code/postman-rs&type=Date&theme=dark" />
+      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=shuying-code/postman-rs&type=Date" />
+      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=shuying-code/postman-rs&type=Date" width="100%" />
+    </picture>
+  </a>
+</details>
 
 <div align="center">
   <br />

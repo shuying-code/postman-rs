@@ -44,6 +44,22 @@
 
 ---
 
+<details>
+  <summary><kbd>📑 Содержание</kbd></summary>
+  <ul>
+  <li><a href="#highlights">Ключевые особенности</a></li>
+  <li><a href="#architecture">Архитектура</a></li>
+  <li><a href="#gui-releases">GUI и загрузки</a></li>
+  <li><a href="#quick-start">Быстрый старт</a></li>
+  <li><a href="#cli-config">CLI и конфигурация</a></li>
+  <li><a href="#faq">FAQ</a></li>
+  <li><a href="#community">Обратная связь</a></li>
+  <li><a href="#contributors-trends">Участники и динамика</a></li>
+  </ul>
+</details>
+
+---
+
 > [!TIP]
 > **Ноль облака · Ноль аккаунтов · Ноль подписок · Ноль телеметрии**  
 > Проект не подключается к облаку Postman и не содержит входа в систему, подписок, пробных периодов, Stripe или телеметрии. **Все локальные возможности доступны каждому без ограничений.**
@@ -312,6 +328,30 @@ cargo test
 Сообщать о проблемах можно в [GitHub Issues](https://github.com/shuying-code/postman-rs/issues/new/choose) (мейнтейнер обычно разбирает их раз в неделю). Перед отправкой ознакомьтесь с [руководством по обратной связи](docs/FEEDBACK.md).
 
 - 📜 [Журнал изменений](CHANGELOG.md) · 🤝 [Участие в разработке](CONTRIBUTING.md) · 🔐 [Политика безопасности](SECURITY.md) · ⚖️ [Кодекс поведения](CODE_OF_CONDUCT.md) · 📄 [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE)
+
+---
+
+<a id="contributors-trends"></a>
+
+## 👥 Участники и динамика
+
+<a href="https://github.com/shuying-code/postman-rs/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=shuying-code/postman-rs" alt="Contributors" />
+</a>
+
+<br /><br />
+
+<details>
+  <summary><kbd>📈 Star History</kbd></summary>
+  <br />
+  <a href="https://star-history.com/#shuying-code/postman-rs&Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=shuying-code/postman-rs&type=Date&theme=dark" />
+      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=shuying-code/postman-rs&type=Date" />
+      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=shuying-code/postman-rs&type=Date" width="100%" />
+    </picture>
+  </a>
+</details>
 
 <div align="center">
   <br />

@@ -44,6 +44,22 @@
 
 ---
 
+<details>
+  <summary><kbd>📑 Table of Contents</kbd></summary>
+  <ul>
+  <li><a href="#highlights">Highlights</a></li>
+  <li><a href="#architecture">Architecture</a></li>
+  <li><a href="#gui-releases">GUI & Downloads</a></li>
+  <li><a href="#quick-start">Quick Start</a></li>
+  <li><a href="#cli-config">CLI & Config</a></li>
+  <li><a href="#faq">FAQ</a></li>
+  <li><a href="#community">Feedback</a></li>
+  <li><a href="#contributors-trends">Contributors & Trends</a></li>
+  </ul>
+</details>
+
+---
+
 > [!TIP]
 > **Zero Cloud · Zero Account · Zero Subscription · Zero Telemetry**  
 > This project never connects to Postman Cloud and contains no login, subscriptions, trials, Stripe, or telemetry. **All local capabilities are unconditionally available to everyone.**
@@ -312,6 +328,30 @@ macOS Mach-O binaries cannot be cross-compiled directly from Windows. Run `scrip
 Feedback and bug reports are welcome via [GitHub Issues](https://github.com/shuying-code/postman-rs/issues/new/choose) (maintainers typically triage weekly). Please read the [Feedback Guide](docs/FEEDBACK.md) before submitting.
 
 - 📜 [Changelog](CHANGELOG.md) · 🤝 [Contributing](CONTRIBUTING.md) · 🔐 [Security Policy](SECURITY.md) · ⚖️ [Code of Conduct](CODE_OF_CONDUCT.md) · 📄 [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE)
+
+---
+
+<a id="contributors-trends"></a>
+
+## 👥 Contributors & Trends
+
+<a href="https://github.com/shuying-code/postman-rs/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=shuying-code/postman-rs" alt="Contributors" />
+</a>
+
+<br /><br />
+
+<details>
+  <summary><kbd>📈 Star History</kbd></summary>
+  <br />
+  <a href="https://star-history.com/#shuying-code/postman-rs&Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=shuying-code/postman-rs&type=Date&theme=dark" />
+      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=shuying-code/postman-rs&type=Date" />
+      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=shuying-code/postman-rs&type=Date" width="100%" />
+    </picture>
+  </a>
+</details>
 
 <div align="center">
   <br />
