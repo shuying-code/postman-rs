@@ -61,6 +61,28 @@ pmrs-application ──► pmrs-script / pmrs-infra-http / pmrs-infra-realtime
                             pmrs-domain
 ```
 
+### 為什麼按 Crate（套件）劃分 —— Cargo Workspace 多 Crate 並行
+
+Cargo 以 **Crate（Package）** 為單位解析相依、排程並行編譯與增量快取，而非以單一 `.rs` 檔案或 `[[bin]]` 目標為單位。在單一 Crate 下，前端型別檢查基本單執行緒，改動一行就會重編整包。拆分為扁平寬 DAG 的 **Cargo Workspace**（最常見、ROI 最高的 Rust 建置最佳化）後，上游 Crate 一產出 `.rmeta`，下游 Crate 即可立即並行編譯。搭配 `default-members = ["crates/pmrs-cli", "crates/pmrs-gui"]` 與分層 Profile（`[profile.dev]` 啟用 `debug = "line-tables-only"` 並預先最佳化相依、`[profile.release-fast]`、`[profile.release]` 使用 `thin LTO`），兼顧本地迭代與 CI 發布速度。
+
+| 層 / Crate | 隔離的重相依 / 解耦邊界 | 直接收益 |
+|---|---|---|
+| `crates/pmrs-domain` | Collection v2.1 模型、`ResponseRecord`、變數、13 語言程式碼產生（零網路/GUI 相依） | 下沉 `ResponseRecord` 打破腳本/斷言對 `reqwest` 的反向等待鏈，約 1–2s 產出 `.rmeta` |
+| `crates/pmrs-script` | pre-request 腳本與宣告式斷言引擎（純記憶體） | 與網路和 UI 解耦，4 路並行之一 |
+| `crates/pmrs-infra-http` | `reqwest`（blocking/rustls/cookies/socks）、SSE、本地 JSON 儲存、HMAC/SHA/MD5 簽章 | 隔離 HTTP/TLS 重相依，4 路並行之一 |
+| `crates/pmrs-infra-realtime` | `tungstenite` WebSocket TLS、MQTT、本地 Mock 服務 | 與 HTTP 並行編譯不互擋，4 路並行之一 |
+| `crates/pmrs-ui` | 自舊版 330 KB / 7,109 行 `gui.rs` 拆分；純 `egui` 面板/主題/狀態（無網路相依） | 移除單檔前端瓶頸，與腳本/網路層 4 路並行 |
+| `crates/pmrs-application` | Runner、Postman/OpenAPI/cURL/HAR 匯入匯出、效能壓測；隔離 `serde_yaml`/`csv` | 將格式解析重相依限制於應用層 |
+| `crates/pmrs-cli`（bin: `pmrs`） | `clap` derive CLI + 整合測試（**零 `eframe`/`egui` 相依**） | 消除單 Crate 陷阱：舊版 `Dockerfile` 執行 `--bin pmrs` 仍會下載編譯整套 `eframe`/`egui`/`glow`/`winit` |
+| `crates/pmrs-gui`（bin: `pmrs-gui`） | 薄 `eframe` 視窗宿主 + `mpsc` 工作執行緒排程（**零 `clap` 相依**） | 實體隔離 CLI 與 GUI 交付殼 |
+
+**增量與跨目標建置收益：**
+
+- **Docker / CLI 100% 跳過 GUI 相依樹**：建置 `pmrs-cli` 或執行 `--bin pmrs` 不再下載或編譯 `eframe`/`egui`/`glow`/`winit`。
+- **局部編輯高速增量**：修改 `pmrs-ui` 時完全跳過 `reqwest`、`tungstenite` 與 `clap`。
+- **定向測試快速回饋**：`cargo test -p pmrs-cli` 或 `cargo test -p pmrs-script` 無需編譯 GUI 即可執行。
+- **4 路扁平 DAG 並行**：`pmrs-domain` 產出 `.rmeta` 後，`pmrs-script`、`pmrs-infra-http`、`pmrs-infra-realtime` 與 `pmrs-ui` 同步並行編譯。
+
 ## 圖形介面（pmrs-gui）
 
 以 **egui/eframe** 打造的桌面程式（純 Rust、單 exe、無需 WebView），中文介面並自動載入 CJK 字型；多分頁請求建立器、完整內容編輯器、環境編輯器、工具面板、回應面板、Postman 主控台、請求描述、**8 套主題**。

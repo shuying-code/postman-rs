@@ -39,6 +39,28 @@ pmrs-cli (pmrs) / pmrs-gui (pmrs-gui) → pmrs-ui → pmrs-application
   → pmrs-script / pmrs-infra-http / pmrs-infra-realtime → pmrs-domain
 ```
 
+### Por que dividir por Crate — paralelismo multi-Crate no Cargo Workspace
+
+O Cargo resolve dependências, agenda a compilação paralela e faz cache incremental por **Crate (Package)**, e não por arquivo `.rs` ou alvo `[[bin]]`. Em um único crate, as verificações de front-end rodam majoritariamente em thread única e uma única edição recompila tudo. Dividir em um DAG largo e plano com **Cargo Workspace** (a otimização mais comum e de maior ROI em Rust) permite que crates downstream comecem a compilar em paralelo assim que o `.rmeta` upstream é emitido. Com `default-members = ["crates/pmrs-cli", "crates/pmrs-gui"]` e perfis em camadas (`[profile.dev]` com `debug = "line-tables-only"` e dependências pré-otimizadas, `[profile.release-fast]` e `[profile.release]` com `thin LTO`), tanto o ciclo local quanto os releases permanecem rápidos.
+
+| Camada / Crate | Dependências pesadas isoladas / fronteira de desacoplamento | Benefício direto |
+|---|---|---|
+| `crates/pmrs-domain` | Modelos Collection v2.1, `ResponseRecord`, variáveis, codegen em 13 linguagens (zero rede/GUI) | Move `ResponseRecord` para baixo, quebrando a espera reversa em `reqwest`; emite `.rmeta` em ~1–2 s |
+| `crates/pmrs-script` | Scripts pre-request e asserções declarativas (puramente em memória) | Desacoplado de rede e UI; 1 de 4 ramos paralelos |
+| `crates/pmrs-infra-http` | `reqwest` (blocking/rustls/cookies/socks), SSE, armazenamento JSON local, assinatura HMAC/SHA/MD5 | Isola dependências pesadas de HTTP/TLS; 1 de 4 ramos |
+| `crates/pmrs-infra-realtime` | `tungstenite` WebSocket TLS, MQTT, servidor Mock local | Compila em paralelo com HTTP sem bloquear; 1 de 4 ramos |
+| `crates/pmrs-ui` | Extraído do antigo `gui.rs` (330 KB / 7.109 linhas); painéis/temas/estado `egui` puros (sem rede) | Elimina o gargalo monolítico; compilação paralela em 4 vias |
+| `crates/pmrs-application` | Runner, import/export Postman/OpenAPI/cURL/HAR, perf; isola `serde_yaml`/`csv` | Mantém parsers pesados fora das camadas base |
+| `crates/pmrs-cli` (bin: `pmrs`) | CLI `clap` derive + testes de integração (**zero deps `eframe`/`egui`**) | Elimina a armadilha do crate único: o antigo `Dockerfile` (`--bin pmrs`) ainda baixava e compilava toda a GUI |
+| `crates/pmrs-gui` (bin: `pmrs-gui`) | Host fino `eframe` + despacho `mpsc` (**zero deps `clap`**) | Separação física entre os binários CLI e GUI |
+
+**Ganhos incrementais e entre alvos:**
+
+- **Docker / CLI ignora a GUI em 100%**: compilar `pmrs-cli` (`--bin pmrs`) não baixa nem compila `eframe`/`egui`/`glow`/`winit`.
+- **Iteração rápida na UI**: editar `pmrs-ui` evita recompilar `reqwest`, `tungstenite` e `clap`.
+- **Testes direcionados rápidos**: `cargo test -p pmrs-cli` ou `cargo test -p pmrs-script` roda rápido sem GUI.
+- **Paralelismo DAG em 4 vias**: após o `.rmeta` de `pmrs-domain`, `pmrs-script`, `pmrs-infra-http`, `pmrs-infra-realtime` e `pmrs-ui` compilam simultaneamente.
+
 ## GUI (pmrs-gui)
 
 Aplicativo desktop `egui/eframe` (múltiplas abas, editor completo de Body, console e **8 temas**).

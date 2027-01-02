@@ -84,6 +84,28 @@ pmrs-application (Runner / 导入导出 / 压测)
             pmrs-domain         (Postman v2.1 模型 / DTO / 变量 / 13 语言代码生成)
 ```
 
+### 为什么按 Crate（包）划分 —— Cargo Workspace 多 Crate 并行
+
+Cargo 按 **Crate（Package）** 粒度解析依赖、调度并行编译与增量缓存，而不是按单个 `.rs` 文件或 `[[bin]]` 目标。在单 Crate 架构下，前端类型检查与宏展开基本串行，改一行代码就会触发整包重编。拆分为扁平宽 DAG 的 **Cargo Workspace**（最常见、ROI 最高的 Rust 构建优化）后，上游 Crate 一旦产出 `.rmeta` 元数据，多个下游 Crate 即可立即并行编译。配合 `default-members = ["crates/pmrs-cli", "crates/pmrs-gui"]` 与分层 Profile（`[profile.dev]` 启用 `debug = "line-tables-only"` 并预优化依赖、`[profile.release-fast]` 快速发布、`[profile.release]` 使用 `thin LTO`），兼顾日常迭代与 CI 发布效率。
+
+| 层 / Crate | 职责与隔离的重依赖 / 解耦边界 | 直接收益 |
+|---|---|---|
+| `crates/pmrs-domain` | Collection v2.1 模型、`ResponseRecord`、变量、13 语言代码生成（零网络/GUI 依赖） | 下沉 `ResponseRecord` 打破脚本/断言对 `reqwest` 的反向等待链，约 1–2s 产出 `.rmeta` |
+| `crates/pmrs-script` | pre-request 脚本与声明式断言引擎（纯内存） | 与网络和 UI 完全解耦，4 路并行之一 |
+| `crates/pmrs-infra-http` | `reqwest`（blocking/rustls/cookies/socks）、SSE、本地 JSON 存储、HMAC/SHA/MD5 签名 | 将 HTTP/TLS 重依赖隔离在单一边界内，4 路并行之一 |
+| `crates/pmrs-infra-realtime` | `tungstenite` WebSocket TLS、MQTT、本地 Mock 服务 | 与 HTTP 客户端并行编译，不互相阻塞，4 路并行之一 |
+| `crates/pmrs-ui` | 从旧版 330 KB / 7,109 行 `gui.rs` 拆分；纯 `egui` 面板/主题/状态（无网络依赖） | 打破单文件前端检查瓶颈，与脚本/网络层 4 路并行 |
+| `crates/pmrs-application` | Runner、Postman/OpenAPI/cURL/HAR 导入导出、性能压测；隔离 `serde_yaml`/`csv` | 编排层收敛数据格式解析重依赖，避免扩散到基础层 |
+| `crates/pmrs-cli`（bin: `pmrs`） | `clap` derive CLI + 集成测试（**零 `eframe`/`egui` 依赖**） | 消除单 Crate 隐藏陷阱：旧版 `Dockerfile` 运行 `--bin pmrs` 仍会下载编译整套 GUI 树 |
+| `crates/pmrs-gui`（bin: `pmrs-gui`） | 薄 `eframe` 窗口宿主 + `mpsc` 异步工作线程调度（**零 `clap` 依赖**） | 物理隔离 CLI/GUI 交付壳，改动互不牵连 |
+
+**增量与跨目标构建收益：**
+
+- **Docker / CLI 100% 跳过 GUI 依赖树**：因 Cargo 按 Package 解析依赖，`pmrs-cli` 构建与 `Dockerfile` 执行 `--bin pmrs` 时不再下载或编译 `eframe`/`egui`/`glow`/`winit`。
+- **局部改动极速增量**：修改 `pmrs-ui` 界面或主题时，完全跳过 `reqwest`、`tungstenite` 与 `clap` 的重编。
+- **定向测试秒级反馈**：执行 `cargo test -p pmrs-cli` 或 `cargo test -p pmrs-script` 无需编译 GUI 栈即可快速运行。
+- **宽平 DAG 4 路并行**：`pmrs-domain` 产出 `.rmeta` 后，`pmrs-script`、`pmrs-infra-http`、`pmrs-infra-realtime` 与 `pmrs-ui` 同时并行推进，显著压低冷编译耗时。
+
 ## 图形界面（GUI，pmrs-gui）
 
 除了命令行 `pmrs`，项目还提供一个基于 **egui/eframe** 的桌面窗口程序 `pmrs-gui`（纯 Rust、单 exe、无需 WebView、双击即用）：

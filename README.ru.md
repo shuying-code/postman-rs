@@ -39,6 +39,28 @@ pmrs-cli (pmrs) / pmrs-gui (pmrs-gui) → pmrs-ui → pmrs-application
   → pmrs-script / pmrs-infra-http / pmrs-infra-realtime → pmrs-domain
 ```
 
+### Зачем делить на Crate — параллельная сборка Cargo Workspace (Multi-Crate)
+
+Cargo разрешает зависимости, планирует параллельную компиляцию и кэширует инкрементальные артефакты на уровне **Crate (Package)**, а не отдельных `.rs`-файлов или `[[bin]]`-таргетов. В одном crate фронтенд-проверки идут в основном в один поток, и любая правка пересобирает всё. Разделение на широкий плоский DAG **Cargo Workspace** (самая распространённая оптимизация с максимальным ROI) позволяет зависимым crate начинать параллельную компиляцию сразу после выпуска `.rmeta` вышестоящими пакетами. В сочетании с `default-members = ["crates/pmrs-cli", "crates/pmrs-gui"]` и многоуровневыми профилями (`[profile.dev]` с `debug = "line-tables-only"` и оптимизацией зависимостей, `[profile.release-fast]`, `[profile.release]` с `thin LTO`) ускоряются и разработка, и релизные сборки.
+
+| Слой / Crate | Изолированные тяжёлые зависимости / граница развязки | Прямая выгода |
+|---|---|---|
+| `crates/pmrs-domain` | Модели Collection v2.1, `ResponseRecord`, переменные, codegen для 13 языков (без сети/GUI) | Вынос `ResponseRecord` разрывает обратное ожидание `reqwest` со стороны скриптов/тестов; `.rmeta` за ~1–2 с |
+| `crates/pmrs-script` | Pre-request скрипты и декларативные проверки (чисто в памяти) | Полная развязка от сети и UI; 1 из 4 параллельных веток |
+| `crates/pmrs-infra-http` | `reqwest` (blocking/rustls/cookies/socks), SSE, локальное JSON-хранилище, HMAC/SHA/MD5 | Изоляция тяжёлых HTTP/TLS-зависимостей; 1 из 4 веток |
+| `crates/pmrs-infra-realtime` | `tungstenite` WebSocket TLS, MQTT, локальный Mock-сервер | Собирается параллельно с HTTP без блокировки; 1 из 4 веток |
+| `crates/pmrs-ui` | Выделен из прежнего `gui.rs` (330 КБ / 7 109 строк); чистые панели/темы/состояние `egui` (без сети) | Устранён монолитный тормоз фронтенда; 4-сторонняя параллельная сборка |
+| `crates/pmrs-application` | Runner, импорт/экспорт Postman/OpenAPI/cURL/HAR, бенчмарки; изоляция `serde_yaml`/`csv` | Тяжёлые парсеры не проникают в базовые слои |
+| `crates/pmrs-cli` (bin: `pmrs`) | `clap` derive CLI + интеграционные тесты (**ноль зависимостей `eframe`/`egui`**) | Устранена ловушка одного crate: старый `Dockerfile` с `--bin pmrs` всё равно качал и собирал весь GUI |
+| `crates/pmrs-gui` (bin: `pmrs-gui`) | Тонкий хост `eframe` + диспетчеризация `mpsc` (**ноль зависимостей `clap`**) | Физическое разделение CLI и GUI |
+
+**Преимущества инкрементальной и кросс-целевой сборки:**
+
+- **Docker / CLI на 100% пропускает дерево GUI**: сборка `pmrs-cli` (`--bin pmrs`) не скачивает и не компилирует `eframe`/`egui`/`glow`/`winit`.
+- **Быстрые правки UI**: изменения в `pmrs-ui` не пересобирают `reqwest`, `tungstenite` и `clap`.
+- **Точечные тесты**: `cargo test -p pmrs-cli` и `cargo test -p pmrs-script` выполняются быстро без GUI.
+- **4-сторонняя параллельность DAG**: после `.rmeta` от `pmrs-domain` четыре crate (`pmrs-script`, `pmrs-infra-http`, `pmrs-infra-realtime`, `pmrs-ui`) компилируются одновременно.
+
 ## GUI (pmrs-gui)
 
 Настольное приложение на `egui/eframe` (вкладки, редактор тела запроса, консоль, **8 тем**).

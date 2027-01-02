@@ -43,6 +43,28 @@ pmrs-cli (pmrs) / pmrs-gui (pmrs-gui) → pmrs-ui → pmrs-application
   → pmrs-script / pmrs-infra-http / pmrs-infra-realtime → pmrs-domain
 ```
 
+### なぜ Crate 単位で分割するのか — Cargo Workspace マルチ Crate 並列ビルド
+
+Cargo は `.rs` ファイルや `[[bin]]` ターゲットではなく、**Crate（Package）** 単位で依存関係を解決し、並列コンパイルと増分キャッシュを制御します。単一 Crate ではフロントエンド検査がほぼシングルスレッドで走り、1 行の修正で全体が再ビルドされます。広くフラットな DAG の **Cargo Workspace**（最も一般的で ROI の高い手法）に分割することで、上流 Crate が `.rmeta` を出力した直後から下流 Crate が並列コンパイルを開始できます。`default-members = ["crates/pmrs-cli", "crates/pmrs-gui"]` と階層 Profile（`[profile.dev]` の `debug = "line-tables-only"` と依存の事前最適化、`[profile.release-fast]`、`[profile.release]` の `thin LTO`）を組み合わせ、開発とリリースの両方を高速化しています。
+
+| 層 / Crate | 分離した重い依存・疎結合の境界 | 直接的な効果 |
+|---|---|---|
+| `crates/pmrs-domain` | Collection v2.1 モデル、`ResponseRecord`、変数、13 言語コード生成（ネットワーク/GUI ゼロ） | `ResponseRecord` を下位層へ下げ、`reqwest` への逆待ちを解消。約 1–2 秒で `.rmeta` 生成 |
+| `crates/pmrs-script` | pre-request スクリプト・宣言的アサーション（純メモリ） | ネットワーク・UI から完全分離、4 並列の 1 枝 |
+| `crates/pmrs-infra-http` | `reqwest`（blocking/rustls/cookies/socks）、SSE、ローカル JSON 保存、HMAC/SHA/MD5 署名 | HTTP/TLS の重い依存を隔離、4 並列の 1 枝 |
+| `crates/pmrs-infra-realtime` | `tungstenite` WebSocket TLS、MQTT、ローカル Mock サーバー | HTTP と互いにブロックせず並列ビルド、4 並列の 1 枝 |
+| `crates/pmrs-ui` | 旧 330 KB / 7,109 行の `gui.rs` から分割。純 `egui` パネル/テーマ/状態（ネットワークゼロ） | 巨大単一ファイルのボトルネックを解消し、4 並列ビルド |
+| `crates/pmrs-application` | Runner、Postman/OpenAPI/cURL/HAR 入出力、負荷テスト（`serde_yaml`/`csv` を隔離） | パーサー依存を下位層へ漏らさない |
+| `crates/pmrs-cli`（bin: `pmrs`） | `clap` derive CLI + 結合テスト（**`eframe`/`egui` 依存ゼロ**） | 単一 Crate の罠を解消：旧 `Dockerfile` の `--bin pmrs` は全 GUI 依存を取得・ビルドしていた |
+| `crates/pmrs-gui`（bin: `pmrs-gui`） | 薄い `eframe` ホスト + `mpsc` ワーカー（**`clap` 依存ゼロ**） | CLI と GUI の配布シェルを物理分離 |
+
+**増分・クロスビルド上の利点：**
+
+- **Docker / CLI で GUI 依存ツリーを 100% スキップ**：`pmrs-cli`（`--bin pmrs`）は `eframe`/`egui`/`glow`/`winit` を一切取得・コンパイルしません。
+- **UI 修正時の高速再ビルド**：`pmrs-ui` を編集しても `reqwest`・`tungstenite`・`clap` は再コンパイル不要です。
+- **ターゲット限定テストの高速実行**：`cargo test -p pmrs-cli` や `cargo test -p pmrs-script` を GUI なしで高速実行できます。
+- **4 並列 DAG**：`pmrs-domain` の `.rmeta` 出力後、`pmrs-script`・`pmrs-infra-http`・`pmrs-infra-realtime`・`pmrs-ui` が同時にコンパイルされます。
+
 ## GUI（pmrs-gui）
 
 純 Rust + `egui/eframe` デスクトップアプリ（CJK フォント自動読み込み、マルチタブ、完全な Body エディタ、コンソール、**8 テーマ**）。
